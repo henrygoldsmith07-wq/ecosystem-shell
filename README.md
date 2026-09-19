@@ -34,6 +34,10 @@ stylesheet uses relative type sizing and the price-alert flow has its expected
 accessible label. Pulse reads Forq's existing `forq-state-v2` state once both
 deployments share the origin.
 
+## Architecture decisions
+
+- [ADR 0001: Application routing is deterministic; no classifier.dev integration](docs/adr/0001-routing-is-deterministic-no-classifier.md)
+
 ## Data coverage
 
 - Revise exposes an authenticated, transcript-free cloud history endpoint;
