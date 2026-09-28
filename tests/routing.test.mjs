@@ -8,9 +8,57 @@ import { fileURLToPath } from 'node:url';
 // storage-collision.test.mjs; new URL() resolves against this file's directory.
 const root = fileURLToPath(new URL('../', import.meta.url));
 
+const vercelText = await readFile(join(root, 'vercel.json'), 'utf8');
 const manifest = JSON.parse(await readFile(join(root, 'routes.json'), 'utf8'));
-const vercel = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+const vercel = JSON.parse(vercelText);
 const indexHtml = await readFile(join(root, 'index.html'), 'utf8');
+
+// The top-level properties vercel.json accepts. JSON has no comment syntax, so
+// the natural place to annotate a config is a "//key" entry, and that looks
+// harmless. It is not: the Vercel schema sets additionalProperties false, so an
+// unknown key is rejected and the deployment fails. This list is the guard.
+const ALLOWED_TOP_LEVEL = new Set([
+  '$schema', 'framework', 'installCommand', 'buildCommand', 'devCommand',
+  'outputDirectory', 'publicDirectory', 'redirects', 'rewrites', 'headers',
+  'cleanUrls', 'trailingSlash', 'images', 'crons', 'functions', 'regions',
+  'build', 'git', 'github', 'scopes', 'env', 'ignoreCommand', 'includeFiles',
+  'excludeFiles', 'alias', 'version', 'bunVersion', 'ssoProtection',
+  'passwordProtection', 'protectionBypass', 'autoExposeSystemEnvs',
+  'systemEnvironmentVars', 'attestations',
+]);
+
+test('vercel.json uses only properties the Vercel schema accepts', () => {
+  const unknown = Object.keys(vercel).filter((k) => !ALLOWED_TOP_LEVEL.has(k));
+  assert.deepEqual(
+    unknown,
+    [],
+    `unknown vercel.json key(s): ${unknown.join(', ')}; the schema rejects unknown properties and the deploy fails`,
+  );
+});
+
+test('vercel.json declares no comment-like keys', () => {
+  // A "//" key reads as a comment but is a hard config error. Note it in the
+  // README instead, where prose is allowed.
+  for (const key of Object.keys(vercel)) {
+    assert.ok(
+      !key.startsWith('//') && !key.startsWith('#'),
+      `vercel.json contains the comment-like key "${key}"; the Vercel schema will reject it`,
+    );
+  }
+});
+
+test('vercel.json parses as strict JSON with no duplicate keys', () => {
+  // A duplicated key silently keeps the last value, which once turned a
+  // "rewrites" array into a second "redirects" and dropped every rewrite.
+  // JSON.parse cannot detect this, so count the keys textually.
+  const topLevelKeys = [...vercelText.matchAll(/^ {2}"([^"]+)":/gmu)].map((m) => m[1]);
+  const dupes = topLevelKeys.filter((k, i) => topLevelKeys.indexOf(k) !== i);
+  assert.deepEqual([...new Set(dupes)], [], `duplicate top-level key(s) in vercel.json: ${[...new Set(dupes)].join(', ')}`);
+});
+
+test('vercel.json keeps its $schema so editors can validate it', () => {
+  assert.equal(vercel.$schema, 'https://openapi.vercel.sh/vercel.json');
+});
 
 const host = (destination) => /^https:\/\/([^/]+)/u.exec(destination)?.[1];
 const sources = (rules) => new Set(rules.map((r) => r.source));

@@ -46,6 +46,32 @@ Node standard library. CI runs them on every push to `main`.
 The shell ships only `index.html` and `vercel.json`; `.vercelignore` allowlists
 those two, so no repository material is uploaded or served.
 
+### Checking a live deployment
+
+`npm test` proves the routing table is internally consistent. It cannot prove
+the deployment matches it, because the rewrites are applied by Vercel at the
+edge. A stale or unlinked deployment serves the right `index.html` while every
+app path 404s, which no local test can see.
+
+`npm run test:deploy` checks a deployed origin against `routes.json`: the
+landing page must return 200, every bare path must redirect to its trailing
+slash, and every trailing-slash path must be served. Pass an origin to check a
+preview rather than production:
+
+```
+node tests/deploy-smoke.mjs https://ecosystem-shell-abc123.vercel.app
+```
+
+It exits non-zero on failure, so it works as a release gate.
+
+**Current state: production is failing this check.** As of the last run,
+`https://ecosystem-shell.vercel.app/` returns 200 and all seven redirects are
+correct, but `/pulse/`, `/arise/`, `/french/`, `/forq/`, `/reflect/`, `/revise/`
+and `/rapport/` all return 404 with `X-Vercel-Error: DEPLOYMENT_NOT_FOUND`.
+The served `index.html` is byte-identical to the pre-repair commit, so the
+deployed build predates the current source. Confirm the Vercel project is
+linked to this repository and redeploy before relying on the shell.
+
 ### The two routing tables must match
 
 `routes.json` is the human-readable manifest and `vercel.json` is what Vercel
