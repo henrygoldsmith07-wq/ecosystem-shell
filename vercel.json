@@ -16,75 +16,59 @@
   "rewrites": [
     {
       "source": "/pulse/",
-      "destination": "https://claude-code-xuc7-henrygoldsmith07-9188s-projects.vercel.app/"
+      "destination": "https://pulse-rosy-seven.vercel.app/"
     },
     {
       "source": "/pulse/:path*",
-      "destination": "https://claude-code-xuc7-henrygoldsmith07-9188s-projects.vercel.app/:path*"
+      "destination": "https://pulse-rosy-seven.vercel.app/:path*"
     },
     {
       "source": "/arise/",
-      "destination": "https://arise-fitness-ten.vercel.app/"
+      "destination": "https://arise-jet-six.vercel.app/"
     },
     {
       "source": "/arise/:path*",
-      "destination": "https://arise-fitness-ten.vercel.app/:path*"
+      "destination": "https://arise-jet-six.vercel.app/:path*"
     },
     {
       "source": "/french/",
-      "destination": "https://claude-code-henrygoldsmith07-9188s-projects.vercel.app/"
+      "destination": "https://french-practice-ivory.vercel.app/"
     },
     {
       "source": "/french/:path*",
-      "destination": "https://claude-code-henrygoldsmith07-9188s-projects.vercel.app/:path*"
-    },
-    {
-      "source": "/forq",
-      "destination": "https://forq-site-henrygoldsmith07-9188s-projects.vercel.app/forq"
+      "destination": "https://french-practice-ivory.vercel.app/:path*"
     },
     {
       "source": "/forq/",
-      "destination": "https://forq-site-henrygoldsmith07-9188s-projects.vercel.app/forq/"
+      "destination": "https://food-shopping-os.vercel.app/"
     },
     {
       "source": "/forq/:path*",
-      "destination": "https://forq-site-henrygoldsmith07-9188s-projects.vercel.app/forq/:path*"
-    },
-    {
-      "source": "/reflect",
-      "destination": "https://claude-code-y8k6-henrygoldsmith07-9188s-projects.vercel.app/reflect"
+      "destination": "https://food-shopping-os.vercel.app/:path*"
     },
     {
       "source": "/reflect/",
-      "destination": "https://claude-code-y8k6-henrygoldsmith07-9188s-projects.vercel.app/reflect/"
+      "destination": "https://reflect-site-henrygoldsmith07-9188s-projects.vercel.app/"
     },
     {
       "source": "/reflect/:path*",
-      "destination": "https://claude-code-y8k6-henrygoldsmith07-9188s-projects.vercel.app/reflect/:path*"
-    },
-    {
-      "source": "/revise",
-      "destination": "https://claude-code-ybbm-henrygoldsmith07-9188s-projects.vercel.app/revise"
+      "destination": "https://reflect-site-henrygoldsmith07-9188s-projects.vercel.app/:path*"
     },
     {
       "source": "/revise/",
-      "destination": "https://claude-code-ybbm-henrygoldsmith07-9188s-projects.vercel.app/revise/"
+      "destination": "https://revise-gray.vercel.app/"
     },
     {
       "source": "/revise/:path*",
-      "destination": "https://claude-code-ybbm-henrygoldsmith07-9188s-projects.vercel.app/revise/:path*"
-    },
-    {
-      "source": "/rapport",
-      "destination": "https://rapport-henrygoldsmith07-9188s-projects.vercel.app/rapport"
+      "destination": "https://revise-gray.vercel.app/:path*"
     },
     {
       "source": "/rapport/",
-      "destination": "https://rapport-henrygoldsmith07-9188s-projects.vercel.app/rapport/"
+      "destination": "https://rapport-henrygoldsmith07-9188s-projects.vercel.app/"
     },
     {
       "source": "/rapport/:path*",
-      "destination": "https://rapport-henrygoldsmith07-9188s-projects.vercel.app/rapport/:path*"
+      "destination": "https://rapport-henrygoldsmith07-9188s-projects.vercel.app/:path*"
     }
   ]
 }

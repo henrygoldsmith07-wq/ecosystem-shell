@@ -11,34 +11,52 @@ explicitly published, consent-gated histories they already own. It is a static
 | `/pulse` | apps/pulse | stripped | Pulse store |
 | `/arise` | apps/arise | stripped | `arise.store.v1` |
 | `/french` | apps/french-practice | stripped | `fp.pulse-history.v2` (+ `fp.pulse-opt-in`) |
-| `/forq` | apps/food-shopping-os | preserved | `forq-state-v2` (+ `forq-pulse-opt-in`) |
-| `/reflect` | apps/emotion-tracker | preserved | `reflectEntries` |
-| `/revise` | apps/revise | preserved | authenticated cloud history |
-| `/rapport` | apps/rapport | preserved | `rapport.pulse-history.v2` |
+| `/forq` | apps/food-shopping-os | stripped | `forq-state-v2` (+ `forq-pulse-opt-in`) |
+| `/reflect` | apps/emotion-tracker | stripped | `reflectEntries` |
+| `/revise` | apps/revise | stripped | authenticated cloud history |
+| `/rapport` | apps/rapport | stripped | `rapport.pulse-history.v2` |
 
-`/x` redirects to `/x/`, then `/x/` and `/x/:path*` are rewritten upstream.
-The Vite apps use stripped prefixes because their assets are relative. Next
-apps use a matching `APP_BASE_PATH` so their generated assets and API routes
-retain the prefix.
+`/x` redirects to `/x/`, then `/x/` and `/x/:path*` are rewritten upstream. Every
+route is now **stripped**: each app is served from its own Vercel root, so the
+upstream is reached at `/` and the shell path is not part of the upstream's
+asset or API paths.
 
-That is also why a bare `/x` rewrite exists only for the preserved apps
-(`/forq`, `/reflect`, `/revise`, `/rapport`): their `APP_BASE_PATH` means the
-upstream must be reached at `/forq`, not at its root. The stripped apps are
-reached only after the redirect turns `/x` into `/x/`, which rewrites to the
-upstream root. Adding a bare rewrite to a stripped app would serve it at a path
-its relative assets do not expect. `vercel.json` is JSON and cannot carry
-comments, and the Vercel schema rejects unknown top-level keys, so this note
-lives here; `tests/routing.test.mjs` asserts the asymmetry so it cannot be
-"fixed" by accident.
+### Upstream hostnames are the fragile part
+
+Each app is its own Vercel project, and the `*.vercel.app` hostname changes if a
+project is renamed, recreated, or redeployed under a new name. When that
+happens the shell does not error: `routes.json` and `vercel.json` stay
+internally consistent, every local test passes, and users get a 404 from the
+edge. Nothing in the repository notices.
+
+That is why `npm run test:deploy` probes each upstream in `routes.json` directly
+and not just the shell's own paths. Treat an upstream 404 as a routing bug to
+fix, and update **both** `routes.json` and `vercel.json` when a hostname moves.
+
+**Reflect and Rapport are currently unreachable.** Their hostnames in
+`routes.json` return 404, and no live replacement could be identified: the
+`emotion-tracker` and `rapport` repos are private, publish no `homepage`, and
+have no Vercel deployments recorded, so there is nothing to discover the current
+URL from. Both are marked `"status": "unverified"` in the manifest, which the
+smoke test surfaces rather than hiding. Supply the real hostnames and remove the
+marker.
+
+**The shell also needs a redeploy.** The live site still serves the
+pre-repair build, so all seven app paths 404 there even though five upstreams
+are healthy. Confirm the Vercel project is linked to this repository and
+redeploy; the new hostnames take effect only once that happens.
 
 ## Release and rollback
 
-Set `APP_BASE_PATH` to `/forq`, `/reflect`, `/revise` or `/rapport` on the
-corresponding upstream deployment before promoting the shell route. Unsetting
-the variable and restoring the previous shell route is the rollback path. The
-route manifest in `routes.json` and the Vercel config both declare the routing
-table, and `npm test` asserts they agree, so a drifted route fails CI rather
-than reaching production.
+No upstream environment variable needs to be set now that every route is
+stripped. Promoting a shell route is a change to `routes.json` and
+`vercel.json`; the rollback path is to restore the previous pair of values.
+
+The route manifest in `routes.json` and the Vercel config both declare the
+routing table, and `npm test` asserts they agree, so a drifted route fails
+rather than reaching production. `npm run test:deploy` then confirms each
+upstream still answers, which is the failure a local test structurally cannot
+see.
 
 Run the checks with `npm test`. There is no install step: the tests use only the
 Node standard library. CI runs them on every push to `main`.
@@ -62,15 +80,9 @@ preview rather than production:
 node tests/deploy-smoke.mjs https://ecosystem-shell-abc123.vercel.app
 ```
 
-It exits non-zero on failure, so it works as a release gate.
-
-**Current state: production is failing this check.** As of the last run,
-`https://ecosystem-shell.vercel.app/` returns 200 and all seven redirects are
-correct, but `/pulse/`, `/arise/`, `/french/`, `/forq/`, `/reflect/`, `/revise/`
-and `/rapport/` all return 404 with `X-Vercel-Error: DEPLOYMENT_NOT_FOUND`.
-The served `index.html` is byte-identical to the pre-repair commit, so the
-deployed build predates the current source. Confirm the Vercel project is
-linked to this repository and redeploy before relying on the shell.
+It exits non-zero on failure, so it works as a release gate. It also probes each
+upstream, and marks any route carrying `"status": "unverified"` in
+`routes.json` so an unknown hostname is visible rather than silent.
 
 ### The two routing tables must match
 
