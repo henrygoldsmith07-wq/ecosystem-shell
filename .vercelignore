@@ -1,0 +1,23 @@
+# Uploaded and served files for the shell.
+#
+# The shell is a static index.html plus vercel.json rewrites, so only those
+# two files need to reach Vercel. Everything else is repo-level development
+# material and must not be uploaded or served.
+#
+# This replaces the old `ignoreCommand` in vercel.json, which pointed at a
+# scripts/vercel-ignore.mjs that did not survive the move out of the Ruflo
+# monorepo. A static allowlist is the documented Vercel mechanism and needs
+# no script, so there is nothing left to lose in the next extraction.
+#
+# Allowlist form: ignore everything in the repo root, then re-include only
+# the files the shell actually serves.
+/*
+
+!vercel.json
+!*.html
+
+# Never upload local secrets or Vercel linkage even if a stray one appears.
+.env
+.env.*
+!.env.example
+.vercel

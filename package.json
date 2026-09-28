@@ -1,0 +1,14 @@
+{
+  "name": "ecosystem-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One browser origin for the Ruflo apps, so Pulse can read the histories they publish.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

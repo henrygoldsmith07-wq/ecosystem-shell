@@ -4,26 +4,114 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../../../', import.meta.url));
+// One level up from tests/ is this repository's root. The shell used to live at
+// apps/ecosystem-shell/ inside the Ruflo monorepo, which needed a root three
+// levels up plus a sibling apps/revise checkout. After the extraction the shell
+// is the whole repo, so the root is one level up and nothing outside it exists.
+// Note that new URL() resolves against the directory holding this file.
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+// The durable, shared-origin storage keys this shell's apps publish, plus each
+// app's separate consent key. Pulse reads the history key and only after the
+// matching consent key is set, so both kinds matter and both must be unique.
+//
+// Entries are [appId, key, kind].
+const KEYS = [
+  ['forq', 'forq-state-v2', 'history'],
+  ['forq-consent', 'forq-pulse-opt-in', 'consent'],
+  ['french', 'fp.pulse-history.v2', 'history'],
+  ['french-consent', 'fp.pulse-opt-in', 'consent'],
+  ['rapport', 'rapport.pulse-history.v2', 'history'],
+  ['reflect', 'reflectEntries', 'history'],
+  ['reflect-consent', 'reflectPulseOptIn', 'consent'],
+  ['arise', 'arise.store.v1', 'history'],
+];
+
+// Keys that predate the app-prefix-plus-version-suffix convention documented in
+// the README. They are durable and must keep working, so they are exempted
+// here rather than silently renamed. Migrating them is a separate change in the
+// owning app repo: a rename without a read-and-migrate step loses the user's
+// existing history.
+const LEGACY_EXEMPT = new Set(['reflectEntries']);
+
+// The convention itself: a namespaced key leads with its app's namespace and
+// ends in a version suffix (".v2", "-v2", ".v3", ...). Asserting the rule rather
+// than a hardcoded count means a new durable key is checked on sight.
+const NAMESPACED = /^([a-z]+)[.-].*?[.-]v\d+$/u;
 
 test('shared-origin history keys are unique and owned by one app', async () => {
-  const keys = [
-    ['forq', 'forq-state-v2'],
-    ['forq-consent', 'forq-pulse-opt-in'],
-    ['french', 'fp.pulse-history.v2'],
-    ['french-consent', 'fp.pulse-opt-in'],
-    ['rapport', 'rapport.pulse-history.v2'],
-    ['reflect', 'reflectEntries'],
-    ['reflect-consent', 'reflectPulseOptIn'],
-  ];
-  assert.equal(new Set(keys.map(([, key]) => key)).size, keys.length);
-  assert.equal(keys.filter(([, key]) => key.endsWith('.v2')).length, 2);
-  const repository = await readFile(join(root, 'apps', 'revise', 'src', 'data', 'storage-namespace.ts'), 'utf8');
-  for (const key of ['revise.lastPullAt.v1', 'revise.onboardedAt.v1', 'revise.seedVersion.v1']) assert.match(repository, new RegExp(key.replaceAll('.', '\\.'), 'u'));
-  for (const file of ['repository.ts', 'sync.ts']) {
-    assert.doesNotMatch(
-      await readFile(join(root, 'apps', 'revise', 'src', 'data', file), 'utf8'),
-      /\b(?:readMeta|writeMeta)\s*\(\s*["'](?:lastPullAt|onboardedAt|seedVersion)["']/u,
+  const keys = KEYS.map(([, key]) => key);
+  assert.equal(
+    new Set(keys).size,
+    keys.length,
+    'two apps publish the same storage key; Pulse would read the wrong history',
+  );
+
+  // No key may serve as both a history and a consent key for the same app.
+  for (const [appId, key, kind] of KEYS) {
+    const clashes = KEYS.filter(([, other, otherKind]) => other === key && otherKind !== kind);
+    assert.deepEqual(
+      clashes,
+      [],
+      `${key} (${appId}) is used as both history and consent storage`,
     );
   }
 });
+
+test('durable shared-origin keys carry an app prefix and a version suffix', () => {
+  for (const [appId, key, kind] of KEYS) {
+    if (kind !== 'history' || LEGACY_EXEMPT.has(key)) continue;
+    assert.match(
+      key,
+      NAMESPACED,
+      `${key} (${appId}) is durable and must be namespaced and versioned`,
+    );
+  }
+});
+
+// Routes that deliberately publish no shared-origin localStorage key, with the
+// reason. These are not gaps in coverage; listing them keeps this test honest
+// about which apps actually participate in the shared-origin contract.
+const NO_SHARED_KEY = new Map([
+  // Pulse is the consumer: it reads the other apps' keys, it publishes none.
+  ['pulse', 'reads other apps; publishes no history key'],
+  // Revise keeps its history in an authenticated cloud endpoint, not in
+  // localStorage, so there is no key to collide with.
+  ['revise', 'authenticated cloud history, not localStorage'],
+]);
+
+test('every route is accounted for: shared-origin key, or a stated exemption', async () => {
+  const manifest = JSON.parse(await readFile(join(root, 'routes.json'), 'utf8'));
+  const publishers = new Set(KEYS.map(([appId]) => appId.replace(/-consent$/u, '')));
+
+  for (const route of manifest.routes) {
+    if (NO_SHARED_KEY.has(route.id)) {
+      assert.equal(
+        publishers.has(route.id),
+        false,
+        `${route.id} is exempted from the shared-origin key rule but now publishes a key; drop the exemption`,
+      );
+      continue;
+    }
+    assert.ok(
+      publishers.has(route.id),
+      `route ${route.id} is neither a shared-origin key publisher nor exempted; add its keys or an exemption reason`,
+    );
+  }
+
+  // An exemption with no route left behind is stale and hides a real change.
+  for (const id of NO_SHARED_KEY.keys()) {
+    assert.ok(
+      manifest.routes.some((r) => r.id === id),
+      `exemption for ${id} no longer matches any route; remove it`,
+    );
+  }
+});
+
+test('the shell owns no user data: index.html ships no storage or network access', async () => {
+  const html = await readFile(join(root, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /localStorage|sessionStorage|indexedDB/u, 'the shell must own no user data');
+  assert.doesNotMatch(html, /<script/u, 'the shell must ship no script');
+  assert.doesNotMatch(html, /\bfetch\s*\(|XMLHttpRequest/u, 'the shell must make no network request');
+});
+

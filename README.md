@@ -21,13 +21,47 @@ The Vite apps use stripped prefixes because their assets are relative. Next
 apps use a matching `APP_BASE_PATH` so their generated assets and API routes
 retain the prefix.
 
+That is also why a bare `/x` rewrite exists only for the preserved apps
+(`/forq`, `/reflect`, `/revise`, `/rapport`): their `APP_BASE_PATH` means the
+upstream must be reached at `/forq`, not at its root. The stripped apps are
+reached only after the redirect turns `/x` into `/x/`, which rewrites to the
+upstream root. Adding a bare rewrite to a stripped app would serve it at a path
+its relative assets do not expect. `vercel.json` is JSON and cannot carry
+comments, and the Vercel schema rejects unknown top-level keys, so this note
+lives here; `tests/routing.test.mjs` asserts the asymmetry so it cannot be
+"fixed" by accident.
+
 ## Release and rollback
 
 Set `APP_BASE_PATH` to `/forq`, `/reflect`, `/revise` or `/rapport` on the
 corresponding upstream deployment before promoting the shell route. Unsetting
 the variable and restoring the previous shell route is the rollback path. The
-route manifest in `routes.json`, the Vercel config and the deployment smoke
-tests must agree before release.
+route manifest in `routes.json` and the Vercel config both declare the routing
+table, and `npm test` asserts they agree, so a drifted route fails CI rather
+than reaching production.
+
+Run the checks with `npm test`. There is no install step: the tests use only the
+Node standard library. CI runs them on every push to `main`.
+
+The shell ships only `index.html` and `vercel.json`; `.vercelignore` allowlists
+those two, so no repository material is uploaded or served.
+
+### The two routing tables must match
+
+`routes.json` is the human-readable manifest and `vercel.json` is what Vercel
+actually executes. They are separate files, so they can drift. Adding or
+retargeting a route means editing **both**, and `tests/routing.test.mjs` is what
+catches it if you forget:
+
+- every manifest path has a matching wildcard rewrite to the same upstream;
+- every path redirects to its trailing-slash form;
+- stripped routes have no bare rewrite, preserved routes do, and `basePath`
+  always equals the route path;
+- `index.html` links exactly the routes in the manifest;
+- no two route paths nest, so the winner never depends on rule order.
+
+A route whose upstream moves is a one-line change in two files, and the test
+names the route that disagrees.
 
 Forq is now routed and its known release blockers are closed: the generated
 stylesheet uses relative type sizing and the price-alert flow has its expected
@@ -47,5 +81,11 @@ deployments share the origin.
 - French Practice retains full sessions and writes durable per-review events;
   the Pulse envelope is versioned separately from the heatmap aggregate.
 - Revise's old `lastPullAt`, `onboardedAt` and `seedVersion` metadata keys are
-  migrated once to `revise.*.v1` names. Durable shared-origin keys must carry an
-  app prefix and a version suffix; collision tests enforce this rule.
+  migrated once to `revise.*.v1` names. That migration is asserted in the
+  Revise app repository, not here: this repository no longer contains the Revise
+  source that performs it. What this repository enforces is the naming rule
+  itself — durable shared-origin keys must carry an app prefix and a version
+  suffix — applied to the keys listed in `tests/storage-collision.test.mjs`.
+  `reflectEntries` is a known pre-convention key and is exempted there until
+  Reflect migrates it; renaming it without a read-and-migrate step in that app
+  would discard the user's existing history.
