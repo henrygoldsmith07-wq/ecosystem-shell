@@ -20,8 +20,12 @@ const origin = (process.argv[2] ?? DEFAULT_ORIGIN).replace(/\/$/u, '');
 const manifest = JSON.parse(await readFile(join(root, 'routes.json'), 'utf8'));
 const routes = manifest.routes.map((r) => r.path);
 
+// Count what was actually checked rather than recomputing it: the arithmetic
+// drifted once already and silently under-reported the total.
+let checked = 0;
 const failures = [];
 const check = (label, ok, detail) => {
+  checked += 1;
   const mark = ok ? 'ok  ' : 'FAIL';
   console.log(`${mark} ${label}${detail ? ` — ${detail}` : ''}`);
   if (!ok) failures.push(label);
@@ -86,6 +90,19 @@ for (const path of routes) {
   await wait(THROTTLE_MS);
 }
 
+// Does a bare path with a sub-path (e.g. /rapport/settings) redirect correctly?
+// The redirect source is "/rapport" exactly, so /rapport/settings must be caught
+// by the wildcard rewrite instead. This probes that it reaches an upstream.
+for (const path of routes.slice(0, 2)) {
+  const res = await statusOf(`${path}/some/deep/path`);
+  check(
+    `${path}/some/deep/path`,
+    res.status !== 404,
+    `expected a proxied response, got ${res.status} (the rewrite may not carry :path* through)`,
+  );
+  await wait(THROTTLE_MS);
+}
+
 // Every upstream must answer before the shell is considered healthy. A stale
 // hostname here is the failure that matters most: the shell config stays
 // internally consistent, every local test passes, and users still get a 404.
@@ -101,7 +118,7 @@ for (const route of manifest.routes) {
   await wait(THROTTLE_MS);
 }
 
-console.log(`\n${routes.length * 2 + 1 + manifest.routes.length} checks, ${failures.length} failed`);
+console.log(`\n${checked} checks, ${failures.length} failed`);
 if (failures.length) {
   console.error(`\nFailed: ${failures.join(', ')}`);
   console.error(
