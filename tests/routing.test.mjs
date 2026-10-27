@@ -63,6 +63,31 @@ test('vercel.json keeps its $schema so editors can validate it', () => {
 const host = (destination) => /^https:\/\/([^/]+)/u.exec(destination)?.[1];
 const sources = (rules) => new Set(rules.map((r) => r.source));
 
+test('routes.json is well-formed: unique ids and paths, https upstreams, known prefix modes', () => {
+  const ids = manifest.routes.map((r) => r.id);
+  const paths = manifest.routes.map((r) => r.path);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate route id(s) in routes.json');
+  assert.equal(new Set(paths).size, paths.length, 'duplicate route path(s) in routes.json');
+
+  for (const route of manifest.routes) {
+    // The same shape the index.html link test and the redirect sources assume.
+    assert.match(
+      route.path,
+      /^\/[a-z-]+$/u,
+      `${route.id ?? '(missing id)'} has path ${JSON.stringify(route.path)}; paths are /lowercase-hyphen`,
+    );
+    assert.match(
+      route.upstream,
+      /^https:\/\/[^/]+\/?$/u,
+      `${route.id} upstream must be an https origin, got ${JSON.stringify(route.upstream)}`,
+    );
+    assert.ok(
+      route.prefixMode === 'stripped' || route.prefixMode === 'preserved',
+      `${route.id} has prefixMode ${JSON.stringify(route.prefixMode)}; only "stripped" and "preserved" are known`,
+    );
+  }
+});
+
 test('routes.json and vercel.json name the same upstream for every route', () => {
   const rewrites = new Map(vercel.rewrites.map((r) => [r.source, r.destination]));
 
