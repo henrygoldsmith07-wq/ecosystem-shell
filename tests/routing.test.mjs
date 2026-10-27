@@ -172,6 +172,29 @@ test('no rewrite destination is left with an unresolved :path parameter', () => 
   }
 });
 
+test('vercel.json declares no routing rules outside the manifest', () => {
+  // The per-route tests above prove every manifest route is covered; this one
+  // proves the converse, so a leftover rule for a removed or renamed app
+  // cannot linger and route traffic the manifest no longer describes.
+  const expectedRedirects = manifest.routes.map((r) => r.path).sort();
+  const expectedRewrites = manifest.routes
+    .flatMap((r) => [`${r.path}/`, `${r.path}/:path*`].concat(r.prefixMode === 'preserved' ? [r.path] : []))
+    .sort();
+  const actualRedirects = vercel.redirects.map((r) => r.source).sort();
+  const actualRewrites = vercel.rewrites.map((r) => r.source).sort();
+
+  assert.deepEqual(
+    actualRedirects,
+    expectedRedirects,
+    'vercel.json redirects do not match the manifest routes exactly',
+  );
+  assert.deepEqual(
+    actualRewrites,
+    expectedRewrites,
+    'vercel.json rewrites do not match the manifest routes exactly',
+  );
+});
+
 test('index.html links exactly the routes in the manifest', () => {
   const linked = [...indexHtml.matchAll(/href="(\/[a-z-]+)\/"/gu)].map((m) => m[1]);
   const declared = manifest.routes.map((r) => r.path);
