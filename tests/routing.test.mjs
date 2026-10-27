@@ -82,11 +82,16 @@ test('routes.json and vercel.json name the same upstream for every route', () =>
 });
 
 test('every manifest path is redirected to its trailing-slash form', () => {
-  const redirects = sources(vercel.redirects);
+  const redirects = new Map(vercel.redirects.map((r) => [r.source, r.destination]));
   for (const route of manifest.routes) {
     assert.ok(
       redirects.has(route.path),
       `${route.path} does not redirect to ${route.path}/; assets resolve relative and would 404`,
+    );
+    assert.equal(
+      redirects.get(route.path),
+      `${route.path}/`,
+      `${route.path} must redirect to its trailing-slash form, not ${redirects.get(route.path)}`,
     );
   }
 });
