@@ -59,7 +59,7 @@ upstream still answers, which is the failure a local test structurally cannot
 see.
 
 Run the checks with `npm test`. There is no install step: the tests use only the
-Node standard library. CI runs them on every push to `main`.
+Node standard library, so they run fully offline.
 
 The shell ships only `index.html` and `vercel.json`; `.vercelignore` allowlists
 those two, so no repository material is uploaded or served.
