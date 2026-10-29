@@ -12,6 +12,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { redirectsToPath } from './deploy-smoke-helpers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_ORIGIN = 'https://ecosystem-shell.vercel.app';
@@ -68,7 +69,10 @@ check('/', rootRes.status === 200, `expected 200, got ${rootRes.status}${rootRes
 // The bare path must redirect to the trailing-slash form.
 for (const path of routes) {
   const res = await statusOf(path);
-  const redirects = res.status >= 300 && res.status < 400 && (res.location ?? '').includes(`${path}/`);
+  const redirects =
+    res.status >= 300 &&
+    res.status < 400 &&
+    redirectsToPath(res.location, `${path}/`, origin);
   check(`${path}`, redirects, `expected a redirect to ${path}/, got ${res.status}${res.location ? ` -> ${res.location}` : ''}`);
   await wait(THROTTLE_MS);
 }
