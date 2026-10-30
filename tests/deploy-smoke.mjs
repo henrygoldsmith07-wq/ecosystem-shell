@@ -12,6 +12,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { redirectsToPath } from './deploy-smoke-helpers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_ORIGIN = 'https://ecosystem-shell.vercel.app';
@@ -37,31 +38,25 @@ const check = (label, ok, detail) => {
 const THROTTLE_MS = 400;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function statusOf(path) {
+async function statusOfUrl(url) {
   try {
-    const res = await fetch(`${origin}${path}`, { redirect: 'manual' });
+    const res = await fetch(url, { redirect: 'manual' });
     return { status: res.status, location: res.headers.get('location') };
   } catch (error) {
     return { status: 0, error: error.cause?.message ?? error.message };
   }
 }
 
-// Probe a URL for reachability, retrying once on a transport error.
+// The same request against this shell's origin.
+const statusOf = (path) => statusOfUrl(`${origin}${path}`);
+
+// Probe a URL for reachability, retrying once on a transport error. The loop
+// always returns: attempt 1 returns whatever came back, success or not.
 async function probe(url) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const res = await statusOfUrl(url);
     if (res.status !== 0 || attempt === 1) return res;
     await wait(1200);
-  }
-  return { status: 0 };
-}
-
-async function statusOfUrl(url) {
-  try {
-    const res = await fetch(url, { redirect: 'manual' });
-    return { status: res.status };
-  } catch (error) {
-    return { status: 0, error: error.cause?.message ?? error.message };
   }
 }
 
@@ -74,7 +69,10 @@ check('/', rootRes.status === 200, `expected 200, got ${rootRes.status}${rootRes
 // The bare path must redirect to the trailing-slash form.
 for (const path of routes) {
   const res = await statusOf(path);
-  const redirects = res.status >= 300 && res.status < 400 && (res.location ?? '').includes(`${path}/`);
+  const redirects =
+    res.status >= 300 &&
+    res.status < 400 &&
+    redirectsToPath(res.location, `${path}/`, origin);
   check(`${path}`, redirects, `expected a redirect to ${path}/, got ${res.status}${res.location ? ` -> ${res.location}` : ''}`);
   await wait(THROTTLE_MS);
 }
@@ -90,9 +88,10 @@ for (const path of routes) {
   await wait(THROTTLE_MS);
 }
 
-// Does a bare path with a sub-path (e.g. /rapport/settings) redirect correctly?
-// The redirect source is "/rapport" exactly, so /rapport/settings must be caught
-// by the wildcard rewrite instead. This probes that it reaches an upstream.
+// Does a bare path with a sub-path (e.g. /pulse/some/deep/path) reach an
+// upstream? The redirect source is "/pulse" exactly, so a sub-path must be
+// caught by the wildcard rewrite rather than redirected. Only the first two
+// routes are probed to keep the run bounded.
 for (const path of routes.slice(0, 2)) {
   const res = await statusOf(`${path}/some/deep/path`);
   check(

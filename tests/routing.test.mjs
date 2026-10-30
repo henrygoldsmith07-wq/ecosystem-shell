@@ -63,6 +63,31 @@ test('vercel.json keeps its $schema so editors can validate it', () => {
 const host = (destination) => /^https:\/\/([^/]+)/u.exec(destination)?.[1];
 const sources = (rules) => new Set(rules.map((r) => r.source));
 
+test('routes.json is well-formed: unique ids and paths, https upstreams, known prefix modes', () => {
+  const ids = manifest.routes.map((r) => r.id);
+  const paths = manifest.routes.map((r) => r.path);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate route id(s) in routes.json');
+  assert.equal(new Set(paths).size, paths.length, 'duplicate route path(s) in routes.json');
+
+  for (const route of manifest.routes) {
+    // The same shape the index.html link test and the redirect sources assume.
+    assert.match(
+      route.path,
+      /^\/[a-z-]+$/u,
+      `${route.id ?? '(missing id)'} has path ${JSON.stringify(route.path)}; paths are /lowercase-hyphen`,
+    );
+    assert.match(
+      route.upstream,
+      /^https:\/\/[^/]+\/?$/u,
+      `${route.id} upstream must be an https origin, got ${JSON.stringify(route.upstream)}`,
+    );
+    assert.ok(
+      route.prefixMode === 'stripped' || route.prefixMode === 'preserved',
+      `${route.id} has prefixMode ${JSON.stringify(route.prefixMode)}; only "stripped" and "preserved" are known`,
+    );
+  }
+});
+
 test('routes.json and vercel.json name the same upstream for every route', () => {
   const rewrites = new Map(vercel.rewrites.map((r) => [r.source, r.destination]));
 
@@ -82,11 +107,16 @@ test('routes.json and vercel.json name the same upstream for every route', () =>
 });
 
 test('every manifest path is redirected to its trailing-slash form', () => {
-  const redirects = sources(vercel.redirects);
+  const redirects = new Map(vercel.redirects.map((r) => [r.source, r.destination]));
   for (const route of manifest.routes) {
     assert.ok(
       redirects.has(route.path),
       `${route.path} does not redirect to ${route.path}/; assets resolve relative and would 404`,
+    );
+    assert.equal(
+      redirects.get(route.path),
+      `${route.path}/`,
+      `${route.path} must redirect to its trailing-slash form, not ${redirects.get(route.path)}`,
     );
   }
 });
@@ -140,6 +170,29 @@ test('no rewrite destination is left with an unresolved :path parameter', () => 
       `${source} -> ${destination} does not pass :path* through to the upstream`,
     );
   }
+});
+
+test('vercel.json declares no routing rules outside the manifest', () => {
+  // The per-route tests above prove every manifest route is covered; this one
+  // proves the converse, so a leftover rule for a removed or renamed app
+  // cannot linger and route traffic the manifest no longer describes.
+  const expectedRedirects = manifest.routes.map((r) => r.path).sort();
+  const expectedRewrites = manifest.routes
+    .flatMap((r) => [`${r.path}/`, `${r.path}/:path*`].concat(r.prefixMode === 'preserved' ? [r.path] : []))
+    .sort();
+  const actualRedirects = vercel.redirects.map((r) => r.source).sort();
+  const actualRewrites = vercel.rewrites.map((r) => r.source).sort();
+
+  assert.deepEqual(
+    actualRedirects,
+    expectedRedirects,
+    'vercel.json redirects do not match the manifest routes exactly',
+  );
+  assert.deepEqual(
+    actualRewrites,
+    expectedRewrites,
+    'vercel.json rewrites do not match the manifest routes exactly',
+  );
 });
 
 test('index.html links exactly the routes in the manifest', () => {
