@@ -8,5 +8,8 @@ test('redirect validation requires the exact same-origin trailing-slash path', (
   assert.equal(redirectsToPath('/pulse/?source=home', '/pulse/', origin), true);
   assert.equal(redirectsToPath('/pulse/settings', '/pulse/', origin), false);
   assert.equal(redirectsToPath('https://attacker.example/pulse/', '/pulse/', origin), false);
+  assert.equal(redirectsToPath('/pulse/', 'https://attacker.example/pulse/', origin), false);
+  assert.equal(redirectsToPath('/pulse/', '/pulse/', 'https://ecosystem-shell.vercel.app/base'), false);
+  assert.equal(redirectsToPath('/pulse/', '/pulse/', 'ftp://ecosystem-shell.vercel.app'), false);
   assert.equal(redirectsToPath('', '/pulse/', origin), false);
 });
