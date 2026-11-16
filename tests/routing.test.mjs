@@ -229,6 +229,30 @@ test('index.html links exactly the routes in the manifest', () => {
   assert.equal(new Set(linked).size, linked.length, 'index.html links a path twice');
 });
 
+test('index.html declares its language, one main heading and a title', () => {
+  assert.match(indexHtml, /<html lang="[a-z-]+">/u, 'the page must declare a language');
+  assert.equal(
+    (indexHtml.match(/<h1\b/gu) ?? []).length,
+    1,
+    'the page must have exactly one main heading',
+  );
+  assert.match(indexHtml, /<title>[^<]+<\/title>/u, 'the page must have a title');
+});
+
+test('every app link has a text label and a visible keyboard focus indicator', () => {
+  const links = [...indexHtml.matchAll(/<a class="app"[^>]*>([\s\S]*?)<\/a>/gu)];
+  assert.equal(links.length, manifest.routes.length, 'the page must have one labelled link per route');
+  for (const [, body] of links) {
+    const label = /<strong>([^<]+)<\/strong>/u.exec(body)?.[1]?.trim();
+    assert.ok(label, `an app link has no text label: ${body.slice(0, 80)}`);
+  }
+  assert.match(
+    indexHtml,
+    /a\.app:focus-visible\s*\{[^}]*\boutline\s*:/u,
+    'app links need an explicit focus outline for keyboard users',
+  );
+});
+
 test('no two routes overlap, so routing stays deterministic', () => {
   const paths = manifest.routes.map((r) => r.path);
   for (const a of paths) {

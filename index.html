@@ -49,7 +49,12 @@
         color: inherit;
         text-decoration: none;
       }
-      a.app:hover, a.app:focus-visible { border-color: var(--accent); }
+      a.app:hover { border-color: var(--accent); }
+      a.app:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+        border-color: var(--accent);
+      }
       a.app strong { display: block; }
       a.app span { color: var(--muted); font-size: 0.925rem; }
       .note {
