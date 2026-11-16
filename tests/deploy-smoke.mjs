@@ -126,7 +126,7 @@ for (const route of manifest.routes) {
   check(
     path,
     shellRes.status === upstreamRes.status,
-    `expected the upstream's ${upstreamRes.status}, got ${shellRes.status} (the rewrite may not carry :path* through)`,
+    `expected the upstream's ${upstreamRes.status}, got ${shellRes.status}${shellRes.error ? ` (${shellRes.error})` : ''} (the rewrite may not carry :path* through)`,
     'rewrite',
   );
   await wait(THROTTLE_MS);
@@ -142,7 +142,7 @@ for (const route of manifest.routes) {
   check(
     `${route.id}${flag}`,
     res.status === 200,
-    `expected 200 from ${route.upstream}, got ${res.status}`,
+    `expected 200 from ${route.upstream}, got ${res.status}${res.error ? ` (${res.error})` : ''}`,
     'upstream',
   );
   await wait(THROTTLE_MS);
