@@ -41,10 +41,10 @@ URL from. Both are marked `"status": "unverified"` in the manifest, which the
 smoke test surfaces rather than hiding. Supply the real hostnames and remove the
 marker.
 
-**The shell also needs a redeploy.** The live site still serves the
-pre-repair build, so all seven app paths 404 there even though five upstreams
-are healthy. Confirm the Vercel project is linked to this repository and
-redeploy; the new hostnames take effect only once that happens.
+**The shell also needs a redeploy (observed 2026-11-16).** The live site still
+serves the pre-repair build, so all seven app paths 404 there even though five
+upstreams are healthy. Confirm the Vercel project is linked to this repository
+and redeploy; the new hostnames take effect only once that happens.
 
 ## Release and rollback
 
@@ -59,7 +59,8 @@ upstream still answers, which is the failure a local test structurally cannot
 see.
 
 Run the checks with `npm test`. There is no install step: the tests use only the
-Node standard library. CI runs them on every push to `main`.
+Node standard library, so they run fully offline. This repository has no CI
+configuration; run them locally before changing a route.
 
 The shell ships only `index.html` and `vercel.json`; `.vercelignore` allowlists
 those two, so no repository material is uploaded or served.

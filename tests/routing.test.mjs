@@ -60,6 +60,33 @@ test('vercel.json keeps its $schema so editors can validate it', () => {
   assert.equal(vercel.$schema, 'https://openapi.vercel.sh/vercel.json');
 });
 
+test('routes.json is well-formed: unique ids and paths, https origins, known prefix modes', () => {
+  const ids = manifest.routes.map((r) => r.id);
+  const paths = manifest.routes.map((r) => r.path);
+  assert.ok(manifest.routes.length > 0, 'routes.json declares no routes');
+  assert.equal(new Set(ids).size, ids.length, 'routes.json has duplicate route ids');
+  assert.equal(new Set(paths).size, paths.length, 'routes.json has duplicate route paths');
+
+  const PREFIX_MODES = new Set(['stripped', 'preserved']);
+  for (const route of manifest.routes) {
+    assert.match(route.id, /^[a-z][a-z0-9-]*$/u, `${route.id} is not a valid route id`);
+    assert.match(
+      route.path,
+      /^\/[a-z][a-z0-9-]*$/u,
+      `${route.path} is not a single-segment path`,
+    );
+    assert.match(
+      route.upstream,
+      /^https:\/\/[a-z0-9.-]+$/u,
+      `${route.id} upstream must be an https origin with no path`,
+    );
+    assert.ok(
+      PREFIX_MODES.has(route.prefixMode),
+      `${route.id} has unknown prefixMode ${route.prefixMode}`,
+    );
+  }
+});
+
 const host = (destination) => /^https:\/\/([^/]+)/u.exec(destination)?.[1];
 const sources = (rules) => new Set(rules.map((r) => r.source));
 
@@ -81,12 +108,23 @@ test('routes.json and vercel.json name the same upstream for every route', () =>
   }
 });
 
-test('every manifest path is redirected to its trailing-slash form', () => {
-  const redirects = sources(vercel.redirects);
+test('every manifest path is redirected to exactly its trailing-slash form', () => {
+  const redirects = new Map(vercel.redirects.map((r) => [r.source, r]));
   for (const route of manifest.routes) {
+    const redirect = redirects.get(route.path);
     assert.ok(
-      redirects.has(route.path),
+      redirect,
       `${route.path} does not redirect to ${route.path}/; assets resolve relative and would 404`,
+    );
+    assert.equal(
+      redirect.destination,
+      `${route.path}/`,
+      `${route.path} redirects to ${redirect.destination}, not ${route.path}/`,
+    );
+    assert.equal(
+      redirect.permanent,
+      false,
+      `${route.path} redirect must be temporary so a route can be retargeted`,
     );
   }
 });
@@ -115,6 +153,39 @@ test('each route covers its bare, slash and wildcard forms consistently', () => 
     assert.ok(rewrites.has(`${path}/`), `${path}/ rewrite is missing`);
     assert.ok(rewrites.has(`${path}/:path*`), `${path}/:path* rewrite is missing`);
   }
+});
+
+test('vercel.json declares no redirect or rewrite sources beyond the manifest', () => {
+  const expectedRedirects = new Set(manifest.routes.map((r) => r.path));
+  const expectedRewrites = new Set();
+  for (const route of manifest.routes) {
+    expectedRewrites.add(`${route.path}/`);
+    expectedRewrites.add(`${route.path}/:path*`);
+    if (route.prefixMode === 'preserved') expectedRewrites.add(route.path);
+  }
+
+  const redirectSources = vercel.redirects.map((r) => r.source);
+  const rewriteSources = vercel.rewrites.map((r) => r.source);
+  assert.equal(
+    redirectSources.length,
+    new Set(redirectSources).size,
+    'vercel.json has a duplicate redirect source',
+  );
+  assert.equal(
+    rewriteSources.length,
+    new Set(rewriteSources).size,
+    'vercel.json has a duplicate rewrite source',
+  );
+  assert.deepEqual(
+    [...redirectSources].sort(),
+    [...expectedRedirects].sort(),
+    'redirect sources do not match the manifest (stray or missing route)',
+  );
+  assert.deepEqual(
+    [...rewriteSources].sort(),
+    [...expectedRewrites].sort(),
+    'rewrite sources do not match the manifest (stray or missing route)',
+  );
 });
 
 test('preserved-prefix rewrites carry their base path, stripped ones do not', () => {

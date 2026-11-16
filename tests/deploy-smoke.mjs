@@ -37,32 +37,28 @@ const check = (label, ok, detail) => {
 const THROTTLE_MS = 400;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function statusOf(path) {
+// One fetch helper serves both shell paths and upstream URLs. Status 0 means a
+// transport error, which the upstream probe retries once below.
+async function fetchStatus(url) {
   try {
-    const res = await fetch(`${origin}${path}`, { redirect: 'manual' });
+    const res = await fetch(url, { redirect: 'manual' });
     return { status: res.status, location: res.headers.get('location') };
   } catch (error) {
     return { status: 0, error: error.cause?.message ?? error.message };
   }
 }
 
+const statusOf = (path) => fetchStatus(`${origin}${path}`);
+
 // Probe a URL for reachability, retrying once on a transport error.
 async function probe(url) {
+  let last;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const res = await statusOfUrl(url);
-    if (res.status !== 0 || attempt === 1) return res;
-    await wait(1200);
+    last = await fetchStatus(url);
+    if (last.status !== 0) return last;
+    if (attempt === 0) await wait(1200);
   }
-  return { status: 0 };
-}
-
-async function statusOfUrl(url) {
-  try {
-    const res = await fetch(url, { redirect: 'manual' });
-    return { status: res.status };
-  } catch (error) {
-    return { status: 0, error: error.cause?.message ?? error.message };
-  }
+  return last;
 }
 
 console.log(`Deployment smoke test against ${origin}\n`);
@@ -90,9 +86,10 @@ for (const path of routes) {
   await wait(THROTTLE_MS);
 }
 
-// Does a bare path with a sub-path (e.g. /rapport/settings) redirect correctly?
-// The redirect source is "/rapport" exactly, so /rapport/settings must be caught
-// by the wildcard rewrite instead. This probes that it reaches an upstream.
+// A nested path must be carried by the wildcard rewrite through to an upstream,
+// not fall through to a 404 at the edge. The redirect source is the bare path
+// only, so this checks the rewrite, not a redirect. Two routes are enough of a
+// cheap representative sample; the local tests check every route's rewrite.
 for (const path of routes.slice(0, 2)) {
   const res = await statusOf(`${path}/some/deep/path`);
   check(

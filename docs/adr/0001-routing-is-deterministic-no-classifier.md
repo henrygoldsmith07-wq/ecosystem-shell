@@ -28,8 +28,8 @@ The repository contains no workload that requires semantic text classification:
   is clicking a link on the landing page.
 - There is no feedback, telemetry, logging, or analytics pipeline whose records
   would need categorisation.
-- The single test (`tests/storage-collision.test.mjs`) asserts localStorage key
-  namespacing; it performs no text analysis.
+- The tests assert routing consistency and localStorage key namespacing; none
+  of them performs text analysis.
 
 There is also no developer-only classification workload (for example triaging
 feedback or log records), because the shell collects none.
