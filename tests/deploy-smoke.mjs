@@ -7,8 +7,8 @@
 //
 //   node tests/deploy-smoke.mjs [origin]
 //
-// Defaults to the production origin. Exits non-zero on the first failure, so it
-// is usable as a release gate as well as a manual check.
+// Defaults to the production origin. Reports every failure and exits non-zero
+// if any check failed, so it is usable as a release gate and a manual check.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,8 +155,8 @@ if (failures.length) {
 
   if (countIn('app') === routes.length) {
     console.error(
-      'Every app path 404s while the root answers: the deployment is stale or the project is ' +
-        'not linked to this repository, so the rewrites are not in effect.',
+      'Every app path failed while the root answered: the deployment is stale or the project ' +
+        'is not linked to this repository, so the rewrites are not in effect.',
     );
   }
   if (countIn('redirect') > 0) {
