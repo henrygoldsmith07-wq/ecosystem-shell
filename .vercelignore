@@ -1,8 +1,8 @@
 # Uploaded and served files for the shell.
 #
-# The shell is a static index.html plus vercel.json rewrites, so only those
-# two files need to reach Vercel. Everything else is repo-level development
-# material and must not be uploaded or served.
+# The shell is static HTML pages plus vercel.json rewrites, so only those files
+# need to reach Vercel. Everything else is repo-level development material and
+# must not be uploaded or served.
 #
 # This replaces the old `ignoreCommand` in vercel.json, which pointed at a
 # scripts/vercel-ignore.mjs that did not survive the move out of the Ruflo

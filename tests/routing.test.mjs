@@ -296,6 +296,13 @@ test('every app link has a text label and a visible keyboard focus indicator', (
   );
 });
 
+test('404.html offers a way back to the app list', async () => {
+  const notFound = await readFile(join(root, '404.html'), 'utf8');
+  assert.match(notFound, /<html lang="[a-z-]+">/u, 'the 404 page must declare a language');
+  assert.equal((notFound.match(/<h1\b/gu) ?? []).length, 1, 'the 404 page must have one main heading');
+  assert.match(notFound, /<a class="app" href="\/">/u, 'the 404 page must link back to the landing page');
+});
+
 test('unavailability markers match the unverified routes', () => {
   const marked = [...indexHtml.matchAll(/<a class="app" href="(\/[a-z-]+)\/"[^>]*>([\s\S]*?)<\/a>/gu)]
     .filter(([, , body]) => body.includes('class="unavailable"'))

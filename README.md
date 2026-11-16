@@ -75,8 +75,9 @@ suite on every push and pull request to `main`, but run it locally before
 changing a route. CI stays offline on purpose: `npm run test:deploy` needs the
 live site and is a release gate, not a push check.
 
-The shell ships only `index.html` and `vercel.json`; `.vercelignore` allowlists
-those two, so no repository material is uploaded or served.
+The shell ships only its two HTML pages (`index.html` and `404.html`) and
+`vercel.json`; `.vercelignore` allowlists those, so no repository material is
+uploaded or served.
 
 ### Checking a live deployment
 

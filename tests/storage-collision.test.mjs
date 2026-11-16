@@ -129,6 +129,20 @@ test('index.html loads no external assets', async () => {
   );
 });
 
+test('the 404 page is as private as the landing page', async () => {
+  const html = await readFile(join(root, '404.html'), 'utf8');
+  assert.doesNotMatch(
+    html,
+    /localStorage|sessionStorage|indexedDB|<script|\bfetch\s*\(|XMLHttpRequest/u,
+    'the 404 page must own no data and run no script',
+  );
+  assert.doesNotMatch(
+    html,
+    /<img\b|<iframe\b|<link\b[^>]*\brel="stylesheet"/u,
+    'the 404 page must load no external assets',
+  );
+});
+
 test('index.html declares an inline favicon so no icon request is needed', async () => {
   const html = await readFile(join(root, 'index.html'), 'utf8');
   assert.match(
