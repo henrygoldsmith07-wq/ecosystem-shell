@@ -129,3 +129,12 @@ test('index.html loads no external assets', async () => {
   );
 });
 
+test('index.html declares an inline favicon so no icon request is needed', async () => {
+  const html = await readFile(join(root, 'index.html'), 'utf8');
+  assert.match(
+    html,
+    /<link rel="icon" href="data:image\/svg\+xml,/u,
+    'the shell should ship its icon inline instead of 404ing on /favicon.ico',
+  );
+});
+
