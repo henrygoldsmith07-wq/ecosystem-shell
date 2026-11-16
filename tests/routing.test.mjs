@@ -105,7 +105,16 @@ test('CI pins actions, avoids persisted credentials and tests the supported Node
     'workflow actions must be pinned to an immutable commit SHA',
   );
   assert.match(workflow, /persist-credentials:\s*false/u, 'checkout must not persist the token');
-  assert.match(workflow, /node-version:\s*\[20,\s*24\]/u, 'CI must test Node 20 and 24');
+  assert.match(
+    workflow,
+    /matrix:\s*\n\s*node-version:\s*\[20,\s*24\]/u,
+    'CI must define a strategy matrix for Node 20 and 24',
+  );
+  assert.match(
+    workflow,
+    /node-version:\s*\$\{\{\s*matrix\.node-version\s*\}\}/u,
+    'setup-node must consume the matrix value',
+  );
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.engines.node, '>=20.6.0', 'the CI matrix must cover the declared engine range');
 });
