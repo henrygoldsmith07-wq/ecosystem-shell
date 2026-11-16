@@ -234,6 +234,16 @@ test('index.html links exactly the routes in the manifest', () => {
   assert.equal(new Set(linked).size, linked.length, 'index.html links a path twice');
 });
 
+test('README routing table lists exactly the manifest paths', async () => {
+  const readme = await readFile(join(root, 'README.md'), 'utf8');
+  const listed = [...readme.matchAll(/^\|\s*`(\/[a-z-]+)`\s*\|/gmu)].map((m) => m[1]);
+  assert.deepEqual(
+    listed.sort(),
+    manifest.routes.map((r) => r.path).sort(),
+    'the README routing table and routes.json disagree about which apps are routed',
+  );
+});
+
 test('index.html declares its language, one main heading and a title', () => {
   assert.match(indexHtml, /<html lang="[a-z-]+">/u, 'the page must declare a language');
   assert.equal(
