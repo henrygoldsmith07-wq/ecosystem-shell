@@ -34,18 +34,20 @@ and not just the shell's own paths. Treat an upstream 404 as a routing bug to
 fix, and update **both** `routes.json` and `vercel.json` when a hostname moves.
 
 **Reflect and Rapport are currently unreachable.** Their hostnames in
-`routes.json` return 404, and no live replacement could be identified: the
-`emotion-tracker` and `rapport` repos are private, publish no `homepage`, and
-have no Vercel deployments recorded, so there is nothing to discover the current
-URL from. Both are marked `"status": "unverified"` in the manifest, which the
-smoke test surfaces rather than hiding. Supply the real hostnames and remove the
-marker.
+`routes.json` return 404. Both repos are private and publish no `homepage`, so
+the source alone does not give a usable URL. Both are marked `"status":
+"unverified"` in the manifest, which the smoke test surfaces rather than hiding.
+Supply the real hostnames and remove the marker.
 
 The obvious public names are traps (checked 2026-11-16): `reflect.vercel.app` is
 an unrelated URL shortener (its own description says so) and
-`rapport.vercel.app` returns 451.
-Neither hosts these apps; do not retarget a route to either without confirming
-the app's own identity on that origin.
+`rapport.vercel.app` returns 451. Neither hosts these apps. Reflect is deployed,
+but not publicly proxyable: the latest Vercel production deployment recorded on
+the private `emotion-tracker` repo
+(`emotion-tracker-cq25efcjp-henry-107b.vercel.app`) redirects to a Vercel login
+page, and a shell upstream must work for signed-out users. Do not retarget a
+route without confirming the app's identity and public reachability on that
+origin.
 
 **Deployment status (observed 2026-11-16).** The shell has since been redeployed:
 five app paths now serve 200 and their bare paths redirect correctly. Only
