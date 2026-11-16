@@ -37,7 +37,9 @@ fix, and update **both** `routes.json` and `vercel.json` when a hostname moves.
 `routes.json` return 404. Both repos are private and publish no `homepage`, so
 the source alone does not give a usable URL. Both are marked `"status":
 "unverified"` in the manifest, which the smoke test surfaces rather than hiding.
-Supply the real hostnames and remove the marker.
+The landing page shows these two as non-interactive cards rather than links, so
+nobody has to follow a known 404. When a hostname is restored, turn its card
+back into a link and remove the marker.
 
 The obvious public names are traps (checked 2026-11-16): `reflect.vercel.app` is
 an unrelated URL shortener (its own description says so) and

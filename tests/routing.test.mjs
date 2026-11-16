@@ -300,14 +300,14 @@ test('no rewrite destination is left with an unresolved :path parameter', () => 
   }
 });
 
-test('index.html links exactly the routes in the manifest', () => {
+test('index.html links exactly the reachable routes in the manifest', () => {
   const linked = [...indexHtml.matchAll(/href="(\/[a-z-]+)\/"/gu)].map((m) => m[1]);
-  const declared = manifest.routes.map((r) => r.path);
+  const reachable = manifest.routes.filter((r) => r.status !== 'unverified').map((r) => r.path);
 
   assert.deepEqual(
     [...linked].sort(),
-    [...declared].sort(),
-    'the landing page and the route manifest disagree about which apps are routed',
+    [...reachable].sort(),
+    'the landing page must link exactly the routes whose upstream is verified',
   );
   assert.equal(new Set(linked).size, linked.length, 'index.html links a path twice');
 });
@@ -332,12 +332,12 @@ test('index.html declares its language, one main heading and a title', () => {
   assert.match(indexHtml, /<title>[^<]+<\/title>/u, 'the page must have a title');
 });
 
-test('every app link has a text label and a visible keyboard focus indicator', () => {
-  const links = [...indexHtml.matchAll(/<a class="app"[^>]*>([\s\S]*?)<\/a>/gu)];
-  assert.equal(links.length, manifest.routes.length, 'the page must have one labelled link per route');
-  for (const [, body] of links) {
+test('every app card has a text label and links keep a visible focus indicator', () => {
+  const cards = [...indexHtml.matchAll(/<(?:a|div) class="app"[^>]*>([\s\S]*?)<\/(?:a|div)>/gu)];
+  assert.equal(cards.length, manifest.routes.length, 'the page must have one labelled card per route');
+  for (const [, body] of cards) {
     const label = /<strong>([^<]+)<\/strong>/u.exec(body)?.[1]?.trim();
-    assert.ok(label, `an app link has no text label: ${body.slice(0, 80)}`);
+    assert.ok(label, `an app card has no text label: ${body.slice(0, 80)}`);
   }
   assert.match(
     indexHtml,
@@ -407,8 +407,9 @@ test('both pages declare light and dark theme colours', async () => {
 });
 
 test('unavailability markers match the unverified routes', () => {
-  const marked = [...indexHtml.matchAll(/<a class="app" href="(\/[a-z-]+)\/"[^>]*>([\s\S]*?)<\/a>/gu)]
-    .filter(([, , body]) => body.includes('class="unavailable"'))
+  const marked = [
+    ...indexHtml.matchAll(/<div class="app" data-route="(\/[a-z-]+)\/" data-unavailable="true"/gu),
+  ]
     .map(([, path]) => path)
     .sort();
   const unverified = manifest.routes
