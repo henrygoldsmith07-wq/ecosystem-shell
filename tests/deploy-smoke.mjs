@@ -24,11 +24,13 @@ const routes = manifest.routes.map((r) => r.path);
 // drifted once already and silently under-reported the total.
 let checked = 0;
 const failures = [];
-const check = (label, ok, detail) => {
+// Keep the group so the closing guidance can name the actual cause instead of
+// printing every possible diagnosis for every failure.
+const check = (label, ok, detail, group) => {
   checked += 1;
   const mark = ok ? 'ok  ' : 'FAIL';
   console.log(`${mark} ${label}${detail ? ` — ${detail}` : ''}`);
-  if (!ok) failures.push(label);
+  if (!ok) failures.push({ label, group });
 };
 
 // Vercel rate-limits bursts per client, and a rapid sequence of requests can
@@ -65,7 +67,7 @@ console.log(`Deployment smoke test against ${origin}\n`);
 
 // The landing page must be served from this origin.
 const rootRes = await statusOf('/');
-check('/', rootRes.status === 200, `expected 200, got ${rootRes.status}${rootRes.error ? ` (${rootRes.error})` : ''}`);
+check('/', rootRes.status === 200, `expected 200, got ${rootRes.status}${rootRes.error ? ` (${rootRes.error})` : ''}`, 'origin');
 
 // The bare path must redirect to exactly its trailing-slash form. A loose
 // "contains" check would accept a redirect to some other path that happens to
@@ -76,7 +78,7 @@ for (const path of routes) {
   const location = res.location ?? '';
   const redirects =
     res.status >= 300 && res.status < 400 && (location === target || location === `${origin}${target}`);
-  check(`${path}`, redirects, `expected a redirect to ${target}, got ${res.status}${location ? ` -> ${location}` : ''}`);
+  check(`${path}`, redirects, `expected a redirect to ${target}, got ${res.status}${location ? ` -> ${location}` : ''}`, 'redirect');
   await wait(THROTTLE_MS);
 }
 
@@ -87,6 +89,7 @@ for (const path of routes) {
     `${path}/`,
     res.status === 200,
     `expected 200, got ${res.status}${res.error ? ` (${res.error})` : ''}`,
+    'app',
   );
   await wait(THROTTLE_MS);
 }
@@ -107,6 +110,7 @@ for (const route of manifest.routes) {
     path,
     shellRes.status === upstreamRes.status,
     `expected the upstream's ${upstreamRes.status}, got ${shellRes.status} (the rewrite may not carry :path* through)`,
+    'rewrite',
   );
   await wait(THROTTLE_MS);
 }
@@ -122,21 +126,34 @@ for (const route of manifest.routes) {
     `${route.id}${flag}`,
     res.status === 200,
     `expected 200 from ${route.upstream}, got ${res.status}`,
+    'upstream',
   );
   await wait(THROTTLE_MS);
 }
 
 console.log(`\n${checked} checks, ${failures.length} failed`);
 if (failures.length) {
-  console.error(`\nFailed: ${failures.join(', ')}`);
-  console.error(
-    'A 404 on every app path with a 200 at the root usually means the deployment is stale, ' +
-      'or the project is not linked to this repository, so the rewrites in vercel.json are not in effect.',
-  );
-  console.error(
-    'An upstream 404 means the hostname in routes.json no longer exists. Vercel project ' +
-      'URLs change when a project is renamed or redeployed; update routes.json and vercel.json.',
-  );
+  console.error(`\nFailed: ${failures.map((f) => f.label).join(', ')}`);
+  const countIn = (group) => failures.filter((f) => f.group === group).length;
+
+  if (countIn('app') === routes.length) {
+    console.error(
+      'Every app path 404s while the root answers: the deployment is stale or the project is ' +
+        'not linked to this repository, so the rewrites are not in effect.',
+    );
+  }
+  if (countIn('redirect') > 0) {
+    console.error('A bare path did not redirect to its trailing-slash form; check the redirects in vercel.json.');
+  }
+  if (countIn('rewrite') > 0) {
+    console.error('A nested path differs from its upstream; check the :path* rewrite in vercel.json.');
+  }
+  if (countIn('upstream') > 0) {
+    console.error(
+      'An upstream 404 means the hostname in routes.json no longer exists. Vercel project ' +
+        'URLs change when a project is renamed or redeployed; update routes.json and vercel.json.',
+    );
+  }
   process.exitCode = 1;
 } else {
   console.log('Deployment matches routes.json.');

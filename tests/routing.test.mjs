@@ -60,7 +60,7 @@ test('vercel.json keeps its $schema so editors can validate it', () => {
   assert.equal(vercel.$schema, 'https://openapi.vercel.sh/vercel.json');
 });
 
-test('routes.json is well-formed: unique ids and paths, https origins, known prefix modes', () => {
+test('routes.json is well-formed: unique ids and paths, https origins, known modes and statuses', () => {
   const ids = manifest.routes.map((r) => r.id);
   const paths = manifest.routes.map((r) => r.path);
   assert.ok(manifest.routes.length > 0, 'routes.json declares no routes');
@@ -68,6 +68,7 @@ test('routes.json is well-formed: unique ids and paths, https origins, known pre
   assert.equal(new Set(paths).size, paths.length, 'routes.json has duplicate route paths');
 
   const PREFIX_MODES = new Set(['stripped', 'preserved']);
+  const STATUSES = new Set(['unverified']);
   for (const route of manifest.routes) {
     assert.match(route.id, /^[a-z][a-z0-9-]*$/u, `${route.id} is not a valid route id`);
     assert.match(
@@ -84,6 +85,9 @@ test('routes.json is well-formed: unique ids and paths, https origins, known pre
       PREFIX_MODES.has(route.prefixMode),
       `${route.id} has unknown prefixMode ${route.prefixMode}`,
     );
+    if (route.status !== undefined) {
+      assert.ok(STATUSES.has(route.status), `${route.id} has unknown status ${route.status}`);
+    }
   }
 });
 
