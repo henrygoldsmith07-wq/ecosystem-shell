@@ -303,6 +303,22 @@ test('404.html offers a way back to the app list', async () => {
   assert.match(notFound, /<a class="app" href="\/">/u, 'the 404 page must link back to the landing page');
 });
 
+test('both pages declare light and dark theme colours', async () => {
+  for (const file of ['index.html', '404.html']) {
+    const html = await readFile(join(root, file), 'utf8');
+    assert.match(
+      html,
+      /name="theme-color" content="#ffffff" media="\(prefers-color-scheme: light\)"/u,
+      `${file} needs a light theme colour`,
+    );
+    assert.match(
+      html,
+      /name="theme-color" content="#14161a" media="\(prefers-color-scheme: dark\)"/u,
+      `${file} needs a dark theme colour`,
+    );
+  }
+});
+
 test('unavailability markers match the unverified routes', () => {
   const marked = [...indexHtml.matchAll(/<a class="app" href="(\/[a-z-]+)\/"[^>]*>([\s\S]*?)<\/a>/gu)]
     .filter(([, , body]) => body.includes('class="unavailable"'))
