@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { classifyUpstream, deepPathOk, isRedirectTo } from './smoke-logic.mjs';
+
+const origin = 'https://ecosystem-shell.vercel.app';
+
+test('a bare path redirects only to its exact trailing-slash form', () => {
+  assert.equal(isRedirectTo({ status: 307, location: '/pulse/' }, '/pulse/', origin), true);
+  assert.equal(
+    isRedirectTo({ status: 307, location: `${origin}/pulse/` }, '/pulse/', origin),
+    true,
+  );
+  assert.equal(isRedirectTo({ status: 307, location: '/pulse/elsewhere/' }, '/pulse/', origin), false);
+  assert.equal(isRedirectTo({ status: 200, location: '/pulse/' }, '/pulse/', origin), false);
+  assert.equal(isRedirectTo({ status: 0 }, '/pulse/', origin), false);
+});
+
+test('two transport failures are not a healthy rewrite', () => {
+  assert.equal(deepPathOk({ status: 0 }, { status: 0 }), false);
+  assert.equal(deepPathOk({ status: 0 }, { status: 200 }), false);
+  assert.equal(deepPathOk({ status: 200 }, { status: 0 }), false);
+  assert.equal(deepPathOk({ status: 404 }, { status: 404 }), true);
+  assert.equal(deepPathOk({ status: 200 }, { status: 200 }), true);
+});
+
+test('upstream failures are classified so guidance matches the cause', () => {
+  assert.equal(classifyUpstream({ status: 200 }), 'ok');
+  assert.equal(classifyUpstream({ status: 0, error: 'timeout' }), 'transport');
+  assert.equal(classifyUpstream({ status: 307, location: '/login' }), 'redirect');
+  assert.equal(classifyUpstream({ status: 503 }), 'server');
+  assert.equal(classifyUpstream({ status: 404 }), 'missing');
+});

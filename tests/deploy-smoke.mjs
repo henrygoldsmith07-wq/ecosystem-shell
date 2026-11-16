@@ -12,6 +12,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classifyUpstream, deepPathOk, isRedirectTo } from './smoke-logic.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_ORIGIN = 'https://ecosystem-shell.vercel.app';
@@ -93,8 +94,7 @@ for (const path of routes) {
   const res = await statusOf(path);
   const target = `${path}/`;
   const location = res.location ?? '';
-  const redirects =
-    res.status >= 300 && res.status < 400 && (location === target || location === `${origin}${target}`);
+  const redirects = isRedirectTo(res, target, origin);
   check(`${path}`, redirects, `expected a redirect to ${target}, got ${res.status}${location ? ` -> ${location}` : ''}`, 'redirect');
   await wait(THROTTLE_MS);
 }
@@ -125,7 +125,7 @@ for (const route of manifest.routes) {
   const [shellRes, upstreamRes] = await Promise.all([probe(`${origin}${path}`), probe(upstreamDeep)]);
   check(
     path,
-    shellRes.status !== 0 && shellRes.status === upstreamRes.status,
+    deepPathOk(shellRes, upstreamRes),
     `expected the upstream's ${upstreamRes.status}, got ${shellRes.status}${shellRes.error ? ` (${shellRes.error})` : ''} (the rewrite may not carry :path* through)`,
     'rewrite',
   );
@@ -147,12 +147,7 @@ for (const route of manifest.routes) {
     `expected 200 from ${route.upstream}, got ${res.status}${res.error ? ` (${res.error})` : ''}`,
     'upstream',
   );
-  if (!ok) {
-    if (res.status === 0) upstreamFailures.transport += 1;
-    else if (res.status >= 300 && res.status < 400) upstreamFailures.redirect += 1;
-    else if (res.status >= 500) upstreamFailures.server += 1;
-    else upstreamFailures.missing += 1;
-  }
+  if (!ok) upstreamFailures[classifyUpstream(res)] += 1;
   await wait(THROTTLE_MS);
 }
 
