@@ -97,7 +97,7 @@ test('vercel.json sets baseline security headers on every path', () => {
   );
 });
 
-test('CI pins actions, avoids persisted credentials and tests the supported Node range', async () => {
+test('CI pins actions, avoids persisted credentials and tests Node 20 plus 24', async () => {
   const workflow = await readFile(join(root, '.github/workflows/test.yml'), 'utf8');
   assert.doesNotMatch(
     workflow,
@@ -116,7 +116,7 @@ test('CI pins actions, avoids persisted credentials and tests the supported Node
     'setup-node must consume the matrix value',
   );
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.engines.node, '>=20.6.0', 'the CI matrix must cover the declared engine range');
+  assert.equal(pkg.engines.node, '>=20.6.0', 'CI should test the minimum supported Node and the current LTS');
 });
 
 test('both pages declare CSP and referrer policy without scripts', async () => {
@@ -429,6 +429,11 @@ test('unavailability markers match the unverified routes', () => {
     marked,
     unverified,
     'the landing page must mark exactly the routes whose upstream is unverified',
+  );
+  assert.doesNotMatch(
+    indexHtml,
+    /aria-disabled/u,
+    'a plain card cannot expose a disabled state; the badge text conveys unavailability',
   );
 });
 

@@ -19,7 +19,8 @@ explicitly published, consent-gated histories they already own. It is a static
 `/x` redirects to `/x/`, then `/x/` and `/x/:path*` are rewritten upstream. Every
 route is now **stripped**: each app is served from its own Vercel root, so the
 upstream is reached at `/` and the shell path is not part of the upstream's
-asset or API paths.
+asset or API paths. The App column names the source repository; the manifest's
+`app` field is a free-form display label and is not used for routing.
 
 ### Upstream hostnames are the fragile part
 
