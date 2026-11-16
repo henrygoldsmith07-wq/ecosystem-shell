@@ -50,8 +50,13 @@ test('vercel.json declares no comment-like keys', () => {
 test('vercel.json parses as strict JSON with no duplicate keys', () => {
   // A duplicated key silently keeps the last value, which once turned a
   // "rewrites" array into a second "redirects" and dropped every rewrite.
-  // JSON.parse cannot detect this, so count the keys textually.
-  const topLevelKeys = [...vercelText.matchAll(/^ {2}"([^"]+)":/gmu)].map((m) => m[1]);
+  // JSON.parse cannot detect this, so count the keys textually. Derive the
+  // top-level indentation instead of assuming two spaces: a reformat must not
+  // silently turn this into a vacuous pass.
+  const keyLines = [...vercelText.matchAll(/^([ \t]*)"([^"]+)"[ \t]*:/gmu)];
+  const minIndent = Math.min(...keyLines.map((m) => m[1].length));
+  const topLevelKeys = keyLines.filter((m) => m[1].length === minIndent).map((m) => m[2]);
+  assert.ok(topLevelKeys.length > 0, 'could not read any top-level keys from vercel.json');
   const dupes = topLevelKeys.filter((k, i) => topLevelKeys.indexOf(k) !== i);
   assert.deepEqual([...new Set(dupes)], [], `duplicate top-level key(s) in vercel.json: ${[...new Set(dupes)].join(', ')}`);
 });
