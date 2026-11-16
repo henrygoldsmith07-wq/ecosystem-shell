@@ -97,6 +97,19 @@ test('vercel.json sets baseline security headers on every path', () => {
   );
 });
 
+test('CI pins actions, avoids persisted credentials and tests the supported Node range', async () => {
+  const workflow = await readFile(join(root, '.github/workflows/test.yml'), 'utf8');
+  assert.doesNotMatch(
+    workflow,
+    /uses:\s*actions\/[^@\s]+@v\d+/u,
+    'workflow actions must be pinned to an immutable commit SHA',
+  );
+  assert.match(workflow, /persist-credentials:\s*false/u, 'checkout must not persist the token');
+  assert.match(workflow, /node-version:\s*\[20,\s*24\]/u, 'CI must test Node 20 and 24');
+  const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.engines.node, '>=20.6.0', 'the CI matrix must cover the declared engine range');
+});
+
 test('both pages declare CSP and referrer policy without scripts', async () => {
   for (const file of ['index.html', '404.html']) {
     const html = await readFile(join(root, file), 'utf8');
