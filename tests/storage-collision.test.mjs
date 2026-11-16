@@ -115,3 +115,17 @@ test('the shell owns no user data: index.html ships no storage or network access
   assert.doesNotMatch(html, /\bfetch\s*\(|XMLHttpRequest/u, 'the shell must make no network request');
 });
 
+test('index.html loads no external assets', async () => {
+  const html = await readFile(join(root, 'index.html'), 'utf8');
+  assert.doesNotMatch(
+    html,
+    /<img\b|<iframe\b|<script\b[^>]*\bsrc=|<link\b[^>]*\brel="stylesheet"/u,
+    'the shell must not load images, frames, scripts or stylesheets',
+  );
+  assert.doesNotMatch(
+    html,
+    /@import|url\(\s*["']?https?:/u,
+    'the inline stylesheet must not fetch external assets',
+  );
+});
+
