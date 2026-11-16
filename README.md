@@ -45,9 +45,11 @@ an unrelated URL shortener (its own description says so) and
 but not publicly proxyable: the latest Vercel production deployment recorded on
 the private `emotion-tracker` repo
 (`emotion-tracker-cq25efcjp-henry-107b.vercel.app`) redirects to a Vercel login
-page, and a shell upstream must work for signed-out users. Do not retarget a
-route without confirming the app's identity and public reachability on that
-origin.
+page, and a shell upstream must work for signed-out users. Rapport has no
+production deployment recorded: its recent previews were blocked or completed
+as preview-only, and every probed URL redirects to the same Vercel login page.
+Do not retarget a route without confirming the app's identity and public
+reachability on that origin.
 
 **Deployment status (observed 2026-11-16).** The shell has since been redeployed:
 five app paths now serve 200 and their bare paths redirect correctly. Only
