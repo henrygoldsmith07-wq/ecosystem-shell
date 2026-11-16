@@ -74,7 +74,14 @@ test('routes.json is well-formed: unique ids and paths, https origins, known mod
 
   const PREFIX_MODES = new Set(['stripped', 'preserved']);
   const STATUSES = new Set(['unverified']);
+  // Verified 2026-11-16: these public names are not these apps, so a retarget
+  // here would replace one broken route with the wrong product.
+  const KNOWN_WRONG = new Set(['https://reflect.vercel.app', 'https://rapport.vercel.app']);
   for (const route of manifest.routes) {
+    assert.ok(
+      !KNOWN_WRONG.has(route.upstream),
+      `${route.id} points at a public hostname that is not this app`,
+    );
     assert.match(route.id, /^[a-z][a-z0-9-]*$/u, `${route.id} is not a valid route id`);
     assert.match(
       route.path,

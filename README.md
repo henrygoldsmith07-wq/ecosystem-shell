@@ -41,8 +41,9 @@ URL from. Both are marked `"status": "unverified"` in the manifest, which the
 smoke test surfaces rather than hiding. Supply the real hostnames and remove the
 marker.
 
-The obvious public names are traps: `reflect.vercel.app` is an unrelated URL
-shortener (its own description says so) and `rapport.vercel.app` returns 451.
+The obvious public names are traps (checked 2026-11-16): `reflect.vercel.app` is
+an unrelated URL shortener (its own description says so) and
+`rapport.vercel.app` returns 451.
 Neither hosts these apps; do not retarget a route to either without confirming
 the app's own identity on that origin.
 
