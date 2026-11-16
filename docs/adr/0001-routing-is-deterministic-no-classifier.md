@@ -23,7 +23,8 @@ The repository contains no workload that requires semantic text classification:
 
 - The routing surface is a fixed set of seven exact path prefixes — `/pulse`,
   `/arise`, `/french`, `/forq`, `/reflect`, `/revise`, `/rapport` — each mapped
-  one-to-one to a known upstream deployment in `routes.json` and `vercel.json`.
+  one-to-one to an upstream entry in `routes.json` and `vercel.json`. Two of
+  those upstreams (Reflect, Rapport) are currently unverified; see the README.
 - There is no free-text input anywhere in the shell. The only user interaction
   is clicking a link on the landing page.
 - There is no feedback, telemetry, logging, or analytics pipeline whose records
@@ -50,7 +51,8 @@ probabilistic classifier:
 - localStorage interoperability between the apps;
 - deployment selection or rollback.
 
-The exact routes above continue to resolve by string-prefix match only.
+The exact routes above continue to be configured to resolve by string-prefix
+match only.
 
 ## Rationale
 

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
     <meta charset="utf-8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
@@ -18,7 +20,7 @@
         --bg: #ffffff;
         --fg: #16181d;
         --muted: #545a63;
-        --line: #d3d7de;
+        --line: #858c96;
         --card: #f7f8fa;
         --accent: #17457a;
       }
@@ -27,7 +29,7 @@
           --bg: #14161a;
           --fg: #eceef2;
           --muted: #a6adb8;
-          --line: #333941;
+          --line: #6b7480;
           --card: #1c1f25;
           --accent: #8dbdf0;
         }
@@ -37,7 +39,7 @@
         margin: 0;
         background: var(--bg);
         color: var(--fg);
-        font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
       }
       main { max-width: 48rem; margin: 0 auto; padding: 3rem 1rem 5rem; }
       h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.01em; }
@@ -103,7 +105,7 @@
           <a class="app" href="/reflect/">
             <strong>Reflect</strong>
             <span>Structured reflection with a longitudinal review</span>
-            <span class="unavailable">Currently unavailable</span>
+            <span class="unavailable">Unavailable — opens a page-not-found page</span>
           </a>
         </li>
         <li>
@@ -128,7 +130,7 @@
           <a class="app" href="/rapport/">
             <strong>Rapport</strong>
             <span>Conversation drills and challenges</span>
-            <span class="unavailable">Currently unavailable</span>
+            <span class="unavailable">Unavailable — opens a page-not-found page</span>
           </a>
         </li>
       </ul>

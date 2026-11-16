@@ -119,13 +119,13 @@ for (const path of routes) {
 const DEEP_PATH = '/some/deep/path';
 for (const route of manifest.routes) {
   const path = `${route.path}${DEEP_PATH}`;
-  const [shellRes, upstreamRes] = await Promise.all([
-    statusOf(path),
-    fetchStatus(`${route.upstream}${DEEP_PATH}`),
-  ]);
+  const upstreamDeep = `${route.upstream}${route.basePath ?? ''}${DEEP_PATH}`;
+  // Both sides use probe() so transport errors retry symmetrically. Two zeros
+  // must never count as a match: that would call a dead deployment healthy.
+  const [shellRes, upstreamRes] = await Promise.all([probe(`${origin}${path}`), probe(upstreamDeep)]);
   check(
     path,
-    shellRes.status === upstreamRes.status,
+    shellRes.status !== 0 && shellRes.status === upstreamRes.status,
     `expected the upstream's ${upstreamRes.status}, got ${shellRes.status}${shellRes.error ? ` (${shellRes.error})` : ''} (the rewrite may not carry :path* through)`,
     'rewrite',
   );
@@ -136,15 +136,23 @@ for (const route of manifest.routes) {
 // hostname here is the failure that matters most: the shell config stays
 // internally consistent, every local test passes, and users still get a 404.
 console.log('\nUpstreams\n');
+const upstreamFailures = { transport: 0, redirect: 0, server: 0, missing: 0 };
 for (const route of manifest.routes) {
   const res = await probe(`${route.upstream}/`);
   const flag = route.status === 'unverified' ? ' (unverified)' : '';
+  const ok = res.status === 200;
   check(
     `${route.id}${flag}`,
-    res.status === 200,
+    ok,
     `expected 200 from ${route.upstream}, got ${res.status}${res.error ? ` (${res.error})` : ''}`,
     'upstream',
   );
+  if (!ok) {
+    if (res.status === 0) upstreamFailures.transport += 1;
+    else if (res.status >= 300 && res.status < 400) upstreamFailures.redirect += 1;
+    else if (res.status >= 500) upstreamFailures.server += 1;
+    else upstreamFailures.missing += 1;
+  }
   await wait(THROTTLE_MS);
 }
 
@@ -165,7 +173,16 @@ if (failures.length) {
   if (countIn('rewrite') > 0) {
     console.error('A nested path differs from its upstream; check the :path* rewrite in vercel.json.');
   }
-  if (countIn('upstream') > 0) {
+  if (upstreamFailures.transport > 0) {
+    console.error('An upstream could not be reached after retry; check the network or a cold start before editing routes.');
+  }
+  if (upstreamFailures.redirect > 0) {
+    console.error('An upstream redirects instead of serving 200; follow it and confirm it still serves this app.');
+  }
+  if (upstreamFailures.server > 0) {
+    console.error('An upstream returned a server error; check that its own deployment is healthy.');
+  }
+  if (upstreamFailures.missing > 0) {
     console.error(
       'An upstream 404 means the hostname in routes.json no longer exists. Vercel project ' +
         'URLs change when a project is renamed or redeployed; update routes.json and vercel.json.',

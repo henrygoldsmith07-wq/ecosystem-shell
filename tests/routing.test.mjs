@@ -53,6 +53,22 @@ test('vercel.json parses as strict JSON with no duplicate keys', () => {
   // JSON.parse cannot detect this, so count the keys textually. Derive the
   // top-level indentation instead of assuming two spaces: a reformat must not
   // silently turn this into a vacuous pass.
+  // The line-based heuristic cannot see a second top-level key on the same
+  // line. Nested objects may stay compact, but top-level keys must not.
+  const keyedLines = vercelText
+    .split(/\r?\n/u)
+    .filter((line) => /^[ \t]*"[^"]+"\s*:/u.test(line));
+  const topIndent = Math.min(...keyedLines.map((line) => /^([ \t]*)/u.exec(line)[1].length));
+  const compactTop = keyedLines.filter(
+    (line) =>
+      /^([ \t]*)/u.exec(line)[1].length === topIndent &&
+      (line.match(/"[^"]+"\s*:/gu) ?? []).length > 1,
+  );
+  assert.deepEqual(
+    compactTop,
+    [],
+    'top-level keys in vercel.json must be one per line for duplicate detection',
+  );
   const keyLines = [...vercelText.matchAll(/^([ \t]*)"([^"]+)"[ \t]*:/gmu)];
   const minIndent = Math.min(...keyLines.map((m) => m[1].length));
   const topLevelKeys = keyLines.filter((m) => m[1].length === minIndent).map((m) => m[2]);
@@ -75,10 +91,27 @@ test('vercel.json sets baseline security headers on every path', () => {
     'the shell and its upstreams should not be MIME-sniffed',
   );
   assert.equal(
-    headers.get('referrer-policy'),
-    'strict-origin-when-cross-origin',
-    'cross-origin referrers should not leak full paths',
+    headers.has('referrer-policy'),
+    false,
+    'referrer policy belongs in the HTML pages; a global header would affect rewritten apps',
   );
+});
+
+test('both pages declare CSP and referrer policy without scripts', async () => {
+  for (const file of ['index.html', '404.html']) {
+    const html = await readFile(join(root, file), 'utf8');
+    assert.match(
+      html,
+      /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"/u,
+      `${file} needs a restrictive inline CSP`,
+    );
+    assert.match(
+      html,
+      /<meta name="referrer" content="strict-origin-when-cross-origin"/u,
+      `${file} needs a referrer policy`,
+    );
+    assert.doesNotMatch(html, /<script/u, `${file} must not ship a script`);
+  }
 });
 
 test('routes.json is well-formed: unique ids and paths, https origins, known modes and statuses', () => {
@@ -163,6 +196,7 @@ test('every manifest path is redirected to exactly its trailing-slash form', () 
 
 test('each route covers its bare, slash and wildcard forms consistently', () => {
   const rewrites = sources(vercel.rewrites);
+  const bySource = new Map(vercel.rewrites.map((r) => [r.source, r.destination]));
 
   for (const route of manifest.routes) {
     const { path } = route;
@@ -184,6 +218,14 @@ test('each route covers its bare, slash and wildcard forms consistently', () => 
     }
     assert.ok(rewrites.has(`${path}/`), `${path}/ rewrite is missing`);
     assert.ok(rewrites.has(`${path}/:path*`), `${path}/:path* rewrite is missing`);
+    const upstream = route.upstream.replace(/\/$/u, '');
+    const expectedBare =
+      route.prefixMode === 'preserved' ? `${upstream}${route.path}/` : `${upstream}/`;
+    assert.equal(
+      bySource.get(`${path}/`),
+      expectedBare,
+      `${route.id} bare rewrite does not point at the same upstream as the manifest`,
+    );
   }
 });
 
@@ -303,6 +345,38 @@ test('404.html offers a way back to the app list', async () => {
   assert.match(notFound, /<a class="app" href="\/">/u, 'the 404 page must link back to the landing page');
 });
 
+test('both pages scale with user font size and keep card borders visible', async () => {
+  const lum = (hex) => {
+    const channels = [1, 3, 5].map((i) => {
+      const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const ratio = (a, b) => {
+    const [high, low] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (high + 0.05) / (low + 0.05);
+  };
+
+  for (const file of ['index.html', '404.html']) {
+    const html = await readFile(join(root, file), 'utf8');
+    assert.doesNotMatch(html, /font:\s*\d+px/u, `${file} must not pin body text to pixels`);
+    assert.match(html, /font:\s*1rem\/1\.55/u, `${file} body text must scale with the user's font size`);
+
+    const [light, dark] = html.split('@media (prefers-color-scheme: dark)');
+    for (const [theme, block] of [['light', light], ['dark', dark]]) {
+      const tokens = Object.fromEntries(
+        [...block.matchAll(/--([a-z]+):\s*(#[0-9a-f]{6})/gu)].map((m) => [m[1], m[2]]),
+      );
+      const contrast = ratio(tokens.line, tokens.card);
+      assert.ok(
+        contrast >= 3,
+        `${file} ${theme} card border is ${contrast.toFixed(2)}:1 against the card, below 3:1`,
+      );
+    }
+  }
+});
+
 test('both pages declare light and dark theme colours', async () => {
   for (const file of ['index.html', '404.html']) {
     const html = await readFile(join(root, file), 'utf8');
@@ -361,7 +435,7 @@ test('.vercelignore allowlists only the files the shell serves', async () => {
     .sort();
   assert.deepEqual(
     included,
-    ['*.html', 'vercel.json'],
-    'only HTML and vercel.json may be uploaded to the shell origin',
+    ['404.html', 'index.html', 'vercel.json'],
+    'only the two shell pages and vercel.json may be uploaded',
   );
 });

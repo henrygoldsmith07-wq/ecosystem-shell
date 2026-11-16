@@ -45,7 +45,9 @@ an unrelated URL shortener (its own description says so) and
 but not publicly proxyable: the latest Vercel production deployment recorded on
 the private `emotion-tracker` repo
 (`emotion-tracker-cq25efcjp-henry-107b.vercel.app`) redirects to a Vercel login
-page, and a shell upstream must work for signed-out users. Rapport has no
+page, and a shell upstream must work for signed-out users. That URL is a
+rejected retarget candidate, not the configured upstream; the dead host still
+configured in `routes.json` is `reflect-site-henrygoldsmith07-9188s-projects.vercel.app`. Rapport has no
 production deployment recorded: its recent previews were blocked or completed
 as preview-only, and every probed URL redirects to the same Vercel login page.
 Do not retarget a route without confirming the app's identity and public
@@ -97,7 +99,9 @@ node tests/deploy-smoke.mjs https://ecosystem-shell-abc123.vercel.app
 
 It exits non-zero on failure, so it works as a release gate. It also probes each
 upstream, and marks any route carrying `"status": "unverified"` in
-`routes.json` so an unknown hostname is visible rather than silent.
+`routes.json` so an unknown hostname is visible rather than silent. While the
+two unverified routes are dead, the gate cannot go green: read the per-route
+`FAIL` lines rather than relying on the exit code alone.
 
 ### The two routing tables must match
 
@@ -106,12 +110,18 @@ actually executes. They are separate files, so they can drift. Adding or
 retargeting a route means editing **both**, and `tests/routing.test.mjs` is what
 catches it if you forget:
 
-- every manifest path has a matching wildcard rewrite to the same upstream;
+- every manifest path has matching bare and wildcard rewrites to the same
+  upstream;
 - every path redirects to its trailing-slash form;
 - stripped routes have no bare rewrite, preserved routes do, and `basePath`
   always equals the route path;
-- `index.html` links exactly the routes in the manifest;
+- `index.html` links exactly the routes in the manifest, and the README table
+  lists the same set;
 - no two route paths nest, so the winner never depends on rule order.
+
+Adding a route needs one more step: `tests/storage-collision.test.mjs` requires
+every route to have a shared-origin key or a stated exemption. Retargeting an
+existing route does not.
 
 A route whose upstream moves is a one-line change in two files, and the test
 names the route that disagrees.

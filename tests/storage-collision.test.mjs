@@ -108,6 +108,18 @@ test('every route is accounted for: shared-origin key, or a stated exemption', a
   }
 });
 
+test('every key publisher has a route or a stated exemption', async () => {
+  const manifest = JSON.parse(await readFile(join(root, 'routes.json'), 'utf8'));
+  const routes = new Set(manifest.routes.map((r) => r.id));
+  const publishers = new Set(KEYS.map(([appId]) => appId.replace(/-consent$/u, '')));
+  for (const id of publishers) {
+    assert.ok(
+      routes.has(id) || NO_SHARED_KEY.has(id),
+      `key publisher ${id} has no matching route or exemption; remove the stale key`,
+    );
+  }
+});
+
 test('the shell owns no user data: index.html ships no storage or network access', async () => {
   const html = await readFile(join(root, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /localStorage|sessionStorage|indexedDB/u, 'the shell must own no user data');
