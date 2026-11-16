@@ -67,11 +67,16 @@ console.log(`Deployment smoke test against ${origin}\n`);
 const rootRes = await statusOf('/');
 check('/', rootRes.status === 200, `expected 200, got ${rootRes.status}${rootRes.error ? ` (${rootRes.error})` : ''}`);
 
-// The bare path must redirect to the trailing-slash form.
+// The bare path must redirect to exactly its trailing-slash form. A loose
+// "contains" check would accept a redirect to some other path that happens to
+// include this one, so compare the whole location.
 for (const path of routes) {
   const res = await statusOf(path);
-  const redirects = res.status >= 300 && res.status < 400 && (res.location ?? '').includes(`${path}/`);
-  check(`${path}`, redirects, `expected a redirect to ${path}/, got ${res.status}${res.location ? ` -> ${res.location}` : ''}`);
+  const target = `${path}/`;
+  const location = res.location ?? '';
+  const redirects =
+    res.status >= 300 && res.status < 400 && (location === target || location === `${origin}${target}`);
+  check(`${path}`, redirects, `expected a redirect to ${target}, got ${res.status}${location ? ` -> ${location}` : ''}`);
   await wait(THROTTLE_MS);
 }
 
@@ -86,16 +91,22 @@ for (const path of routes) {
   await wait(THROTTLE_MS);
 }
 
-// A nested path must be carried by the wildcard rewrite through to an upstream,
-// not fall through to a 404 at the edge. The redirect source is the bare path
-// only, so this checks the rewrite, not a redirect. Two routes are enough of a
-// cheap representative sample; the local tests check every route's rewrite.
-for (const path of routes.slice(0, 2)) {
-  const res = await statusOf(`${path}/some/deep/path`);
+// A nested path must reach the upstream's own handler rather than being
+// dropped at the edge. Compare the shell's status with the upstream's for the
+// same path: several of these apps legitimately 404 on unknown routes, so
+// "not 404" would report a healthy rewrite as broken. The redirect source is
+// the bare path only, so this checks the rewrite, not a redirect.
+const DEEP_PATH = '/some/deep/path';
+for (const route of manifest.routes) {
+  const path = `${route.path}${DEEP_PATH}`;
+  const [shellRes, upstreamRes] = await Promise.all([
+    statusOf(path),
+    fetchStatus(`${route.upstream}${DEEP_PATH}`),
+  ]);
   check(
-    `${path}/some/deep/path`,
-    res.status !== 404,
-    `expected a proxied response, got ${res.status} (the rewrite may not carry :path* through)`,
+    path,
+    shellRes.status === upstreamRes.status,
+    `expected the upstream's ${upstreamRes.status}, got ${shellRes.status} (the rewrite may not carry :path* through)`,
   );
   await wait(THROTTLE_MS);
 }
