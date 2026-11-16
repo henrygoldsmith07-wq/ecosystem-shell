@@ -65,6 +65,22 @@ test('vercel.json keeps its $schema so editors can validate it', () => {
   assert.equal(vercel.$schema, 'https://openapi.vercel.sh/vercel.json');
 });
 
+test('vercel.json sets baseline security headers on every path', () => {
+  const global = vercel.headers?.find((rule) => rule.source === '/(.*)');
+  assert.ok(global, 'vercel.json has no global header rule');
+  const headers = new Map(global.headers.map((h) => [h.key.toLowerCase(), h.value]));
+  assert.equal(
+    headers.get('x-content-type-options'),
+    'nosniff',
+    'the shell and its upstreams should not be MIME-sniffed',
+  );
+  assert.equal(
+    headers.get('referrer-policy'),
+    'strict-origin-when-cross-origin',
+    'cross-origin referrers should not leak full paths',
+  );
+});
+
 test('routes.json is well-formed: unique ids and paths, https origins, known modes and statuses', () => {
   const ids = manifest.routes.map((r) => r.id);
   const paths = manifest.routes.map((r) => r.path);
