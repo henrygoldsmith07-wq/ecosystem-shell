@@ -43,19 +43,23 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // One fetch helper serves both shell paths and upstream URLs. Status 0 means a
 // transport error or timeout, which the upstream probe retries once below.
-async function fetchStatus(url) {
+async function fetchStatus(url, withBody = false) {
   try {
     const res = await fetch(url, {
       redirect: 'manual',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    return { status: res.status, location: res.headers.get('location') };
+    return {
+      status: res.status,
+      location: res.headers.get('location'),
+      ...(withBody ? { text: await res.text() } : {}),
+    };
   } catch (error) {
     return { status: 0, error: error.cause?.message ?? error.message };
   }
 }
 
-const statusOf = (path) => fetchStatus(`${origin}${path}`);
+const statusOf = (path, withBody = false) => fetchStatus(`${origin}${path}`, withBody);
 
 // Probe a URL for reachability, retrying once on a transport error.
 async function probe(url) {
@@ -70,9 +74,17 @@ async function probe(url) {
 
 console.log(`Deployment smoke test against ${origin}\n`);
 
-// The landing page must be served from this origin.
-const rootRes = await statusOf('/');
+// The landing page must be served from this origin. A 200 alone is not enough:
+// a stale or mislinked project can answer with a generic error page, so check
+// that the document is actually ours.
+const rootRes = await statusOf('/', true);
 check('/', rootRes.status === 200, `expected 200, got ${rootRes.status}${rootRes.error ? ` (${rootRes.error})` : ''}`, 'origin');
+check(
+  'landing page content',
+  rootRes.status === 200 && (rootRes.text ?? '').includes('<h1>Ruflo</h1>'),
+  'expected the Ruflo landing page, not an error page',
+  'content',
+);
 
 // The bare path must redirect to exactly its trailing-slash form. A loose
 // "contains" check would accept a redirect to some other path that happens to
