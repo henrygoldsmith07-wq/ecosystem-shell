@@ -58,6 +58,15 @@
       }
       a.app strong { display: block; }
       a.app span { color: var(--muted); font-size: 0.925rem; }
+      a.app .unavailable {
+        display: inline-block;
+        margin-top: 0.4rem;
+        padding: 0.1rem 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
       .note {
         margin-top: 2.5rem;
         padding-top: 1.25rem;
@@ -75,7 +84,7 @@
         read what they record without any of it leaving your browser.
       </p>
 
-      <ul>
+      <ul role="list">
         <li>
           <a class="app" href="/pulse/">
             <strong>Pulse</strong>
@@ -92,6 +101,7 @@
           <a class="app" href="/reflect/">
             <strong>Reflect</strong>
             <span>Structured reflection with a longitudinal review</span>
+            <span class="unavailable">Currently unavailable</span>
           </a>
         </li>
         <li>
@@ -116,6 +126,7 @@
           <a class="app" href="/rapport/">
             <strong>Rapport</strong>
             <span>Conversation drills and challenges</span>
+            <span class="unavailable">Currently unavailable</span>
           </a>
         </li>
       </ul>

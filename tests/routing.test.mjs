@@ -273,6 +273,27 @@ test('every app link has a text label and a visible keyboard focus indicator', (
     /a\.app:focus-visible\s*\{[^}]*\boutline\s*:/u,
     'app links need an explicit focus outline for keyboard users',
   );
+  assert.match(
+    indexHtml,
+    /<ul role="list">/u,
+    'the app list needs an explicit role so Safari VoiceOver keeps list semantics',
+  );
+});
+
+test('unavailability markers match the unverified routes', () => {
+  const marked = [...indexHtml.matchAll(/<a class="app" href="(\/[a-z-]+)\/"[^>]*>([\s\S]*?)<\/a>/gu)]
+    .filter(([, , body]) => body.includes('class="unavailable"'))
+    .map(([, path]) => path)
+    .sort();
+  const unverified = manifest.routes
+    .filter((r) => r.status === 'unverified')
+    .map((r) => r.path)
+    .sort();
+  assert.deepEqual(
+    marked,
+    unverified,
+    'the landing page must mark exactly the routes whose upstream is unverified',
+  );
 });
 
 test('no two routes overlap, so routing stays deterministic', () => {
