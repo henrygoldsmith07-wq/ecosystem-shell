@@ -37,13 +37,18 @@ const check = (label, ok, detail, group) => {
 // come back as a connection failure rather than a status. Space the requests
 // so a reported failure means a real failure.
 const THROTTLE_MS = 400;
+// A hung upstream must fail the gate, not hang it forever.
+const REQUEST_TIMEOUT_MS = 10_000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // One fetch helper serves both shell paths and upstream URLs. Status 0 means a
-// transport error, which the upstream probe retries once below.
+// transport error or timeout, which the upstream probe retries once below.
 async function fetchStatus(url) {
   try {
-    const res = await fetch(url, { redirect: 'manual' });
+    const res = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     return { status: res.status, location: res.headers.get('location') };
   } catch (error) {
     return { status: 0, error: error.cause?.message ?? error.message };

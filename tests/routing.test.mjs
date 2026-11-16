@@ -241,3 +241,21 @@ test('no two routes overlap, so routing stays deterministic', () => {
     }
   }
 });
+
+test('.vercelignore allowlists only the files the shell serves', async () => {
+  const text = await readFile(join(root, '.vercelignore'), 'utf8');
+  const rules = text
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  assert.equal(rules[0], '/*', 'the allowlist must ignore everything before re-including shell files');
+  const included = rules
+    .filter((rule) => rule.startsWith('!'))
+    .map((rule) => rule.slice(1))
+    .sort();
+  assert.deepEqual(
+    included,
+    ['*.html', 'vercel.json'],
+    'only HTML and vercel.json may be uploaded to the shell origin',
+  );
+});

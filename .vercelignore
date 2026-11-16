@@ -16,8 +16,9 @@
 !vercel.json
 !*.html
 
-# Never upload local secrets or Vercel linkage even if a stray one appears.
+# The catch-all above already excludes these; list them so the intent is
+# explicit. Do not re-include .env.example: it would be uploaded and publicly
+# served from the shell origin, which is meant to ship only HTML and vercel.json.
 .env
 .env.*
-!.env.example
 .vercel
