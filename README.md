@@ -56,7 +56,7 @@ as preview-only, and every probed URL redirects to the same Vercel login page.
 Do not retarget a route without confirming the app's identity and public
 reachability on that origin.
 
-**Deployment status (observed 2026-11-16).** The shell has since been redeployed:
+**Deployment status (re-verified 2026-11-17).** The shell serves the current build:
 five app paths now serve 200 and their bare paths redirect correctly. Only
 Reflect and Rapport still 404, matching their dead upstreams above. If every app
 path 404s again, the deployment is stale or the project is unlinked — confirm
