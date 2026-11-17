@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyUpstream, deepPathOk, isRedirectTo } from './smoke-logic.mjs';
+import { classifyUpstream, deepPathOk, isRedirectTo, isShellNotFound } from './smoke-logic.mjs';
 
 const origin = 'https://ecosystem-shell.vercel.app';
 
@@ -29,4 +29,13 @@ test('upstream failures are classified so guidance matches the cause', () => {
   assert.equal(classifyUpstream({ status: 307, location: '/login' }), 'redirect');
   assert.equal(classifyUpstream({ status: 503 }), 'server');
   assert.equal(classifyUpstream({ status: 404 }), 'missing');
+});
+
+test('the shell 404 page is recognised despite whitespace differences', () => {
+  const page = '<h1>Page not found</h1>\n';
+  assert.equal(isShellNotFound({ status: 404, text: page }, page), true);
+  assert.equal(isShellNotFound({ status: 404, text: `  ${page.trim()}  ` }, page), true);
+  assert.equal(isShellNotFound({ status: 404, text: 'NOT_FOUND\nlhr1::abc' }, page), false);
+  assert.equal(isShellNotFound({ status: 404 }, page), false);
+  assert.equal(isShellNotFound({ status: 404, text: page }, undefined), false);
 });

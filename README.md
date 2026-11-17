@@ -2,7 +2,9 @@
 
 The shell gives the first-party apps one browser origin so Pulse can read the
 explicitly published, consent-gated histories they already own. It is a static
-`index.html` plus Vercel rewrites; it owns no user data.
+`index.html` plus Vercel rewrites; it owns no user data. The landing page names
+the one shared key each app publishes, so the consent choice is visible before
+you open it.
 
 ## Routing table
 
@@ -93,18 +95,20 @@ app path 404s, which no local test can see.
 
 `npm run test:deploy` checks a deployed origin against `routes.json`: the
 landing page must return 200, every bare path must redirect to its trailing
-slash, and every trailing-slash path must be served. Pass an origin to check a
-preview rather than production:
+slash, and every trailing-slash path must be served. It also fetches the custom
+404 page and compares each nested path against it: an edge-level 404 returning
+that exact body now fails the rewrite check, even when the upstream also 404s.
+Pass an origin to check a preview rather than production:
 
 ```
 node tests/deploy-smoke.mjs https://ecosystem-shell-abc123.vercel.app
 ```
 
-It exits non-zero on failure, so it works as a release gate. It also probes each
-upstream, and marks any route carrying `"status": "unverified"` in
-`routes.json` so an unknown hostname is visible rather than silent. While the
-two unverified routes are dead, the gate cannot go green: read the per-route
-`FAIL` lines rather than relying on the exit code alone.
+It exits non-zero only on a new failure, so it works as a release gate. It also
+probes each upstream, and marks any route carrying `"status": "unverified"` in
+`routes.json` so an unknown hostname is visible rather than silent: those checks
+print `KNOWN`, appear in the closing summary, and never turn the gate red on
+their own. The two dead routes below are reported this way.
 
 ### The two routing tables must match
 

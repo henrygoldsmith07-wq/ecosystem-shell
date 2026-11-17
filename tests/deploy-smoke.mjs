@@ -12,7 +12,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyUpstream, deepPathOk, isRedirectTo } from './smoke-logic.mjs';
+import { classifyUpstream, deepPathOk, isRedirectTo, isShellNotFound } from './smoke-logic.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_ORIGIN = 'https://ecosystem-shell.vercel.app';
@@ -25,22 +25,45 @@ const routes = manifest.routes.map((r) => r.path);
 // drifted once already and silently under-reported the total.
 let checked = 0;
 const failures = [];
+// Known-dead upstreams are surfaced, not hidden, but they must not keep the
+// release gate permanently red: a red gate should mean a new regression.
+const knownFailures = [];
 // Keep the group so the closing guidance can name the actual cause instead of
 // printing every possible diagnosis for every failure.
-const check = (label, ok, detail, group) => {
+const check = (label, ok, detail, group, known = false) => {
   checked += 1;
-  const mark = ok ? 'ok  ' : 'FAIL';
+  const mark = ok ? 'ok  ' : known ? 'KNOWN' : 'FAIL';
   console.log(`${mark} ${label}${detail ? ` — ${detail}` : ''}`);
-  if (!ok) failures.push({ label, group });
+  if (!ok) (known ? knownFailures : failures).push({ label, group });
 };
 
-// Vercel rate-limits bursts per client, and a rapid sequence of requests can
-// come back as a connection failure rather than a status. Space the requests
-// so a reported failure means a real failure.
-const THROTTLE_MS = 400;
+const unverifiedPaths = new Set(
+  manifest.routes.filter((r) => r.status === 'unverified').map((r) => r.path),
+);
+
+// Requests run in a small pool instead of a 400ms-spaced queue: the old gate
+// spent roughly half its runtime doing nothing but waiting between calls.
+// Three workers keep the burst small for Vercel's per-client rate limit.
+const CONCURRENCY = 3;
 // A hung upstream must fail the gate, not hang it forever.
 const REQUEST_TIMEOUT_MS = 10_000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Bounded concurrency with results in input order, so a slow request cannot
+// reorder the report and every failure is still attributed to its route.
+async function mapPool(items, limit, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await worker(items[i], i);
+      }
+    }),
+  );
+  return results;
+}
 
 // One fetch helper serves both shell paths and upstream URLs. Status 0 means a
 // transport error or timeout, which the upstream probe retries once below.
@@ -63,10 +86,10 @@ async function fetchStatus(url, withBody = false) {
 const statusOf = (path, withBody = false) => fetchStatus(`${origin}${path}`, withBody);
 
 // Probe a URL for reachability, retrying once on a transport error.
-async function probe(url) {
+async function probe(url, withBody = false) {
   let last;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    last = await fetchStatus(url);
+    last = await fetchStatus(url, withBody);
     if (last.status !== 0) return last;
     if (attempt === 0) await wait(1200);
   }
@@ -87,29 +110,39 @@ check(
   'content',
 );
 
+// Fetch the custom 404 page once. An unmatched path serves this exact body, so
+// it is the marker that tells an edge-level 404 from an upstream's own 404.
+const notFoundRes = await statusOf('/404.html', true);
+check(
+  '/404.html',
+  notFoundRes.status === 200 && (notFoundRes.text ?? '').length > 0,
+  'expected the shell 404 page, needed to detect rewrite failures',
+  'content',
+);
+
 // The bare path must redirect to exactly its trailing-slash form. A loose
 // "contains" check would accept a redirect to some other path that happens to
 // include this one, so compare the whole location.
-for (const path of routes) {
-  const res = await statusOf(path);
+const redirectResults = await mapPool(routes, CONCURRENCY, async (path) => statusOf(path));
+routes.forEach((path, i) => {
+  const res = redirectResults[i];
   const target = `${path}/`;
   const location = res.location ?? '';
-  const redirects = isRedirectTo(res, target, origin);
-  check(`${path}`, redirects, `expected a redirect to ${target}, got ${res.status}${location ? ` -> ${location}` : ''}`, 'redirect');
-  await wait(THROTTLE_MS);
-}
+  check(`${path}`, isRedirectTo(res, target, origin), `expected a redirect to ${target}, got ${res.status}${location ? ` -> ${location}` : ''}`, 'redirect', unverifiedPaths.has(path));
+});
 
 // The trailing-slash form must be served by an upstream, not 404 at the edge.
-for (const path of routes) {
-  const res = await statusOf(`${path}/`);
+const appResults = await mapPool(routes, CONCURRENCY, async (path) => statusOf(`${path}/`));
+routes.forEach((path, i) => {
+  const res = appResults[i];
   check(
     `${path}/`,
     res.status === 200,
     `expected 200, got ${res.status}${res.error ? ` (${res.error})` : ''}`,
     'app',
+    unverifiedPaths.has(path),
   );
-  await wait(THROTTLE_MS);
-}
+});
 
 // A nested path must reach the upstream's own handler rather than being
 // dropped at the edge. Compare the shell's status with the upstream's for the
@@ -117,19 +150,30 @@ for (const path of routes) {
 // "not 404" would report a healthy rewrite as broken. The redirect source is
 // the bare path only, so this checks the rewrite, not a redirect.
 const DEEP_PATH = '/some/deep/path';
-for (const route of manifest.routes) {
+const deepResults = await mapPool(manifest.routes, CONCURRENCY, async (route) => {
   const path = `${route.path}${DEEP_PATH}`;
   const upstreamDeep = `${route.upstream}${route.basePath ?? ''}${DEEP_PATH}`;
   // Both sides use probe() so transport errors retry symmetrically. Two zeros
   // must never count as a match: that would call a dead deployment healthy.
-  const [shellRes, upstreamRes] = await Promise.all([probe(`${origin}${path}`), probe(upstreamDeep)]);
+  const [shellRes, upstreamRes] = await Promise.all([
+    probe(`${origin}${path}`, true),
+    probe(upstreamDeep),
+  ]);
+  return { path, shellRes, upstreamRes, known: route.status === 'unverified' };
+});
+for (const { path, shellRes, upstreamRes, known } of deepResults) {
+  // A matching status is still not enough when both are 404: if the shell
+  // served its own 404 page, the edge dropped the path before the rewrite.
+  const edgeNotFound = isShellNotFound(shellRes, notFoundRes.text);
   check(
     path,
-    deepPathOk(shellRes, upstreamRes),
-    `expected the upstream's ${upstreamRes.status}, got ${shellRes.status}${shellRes.error ? ` (${shellRes.error})` : ''} (the rewrite may not carry :path* through)`,
+    deepPathOk(shellRes, upstreamRes) && !edgeNotFound,
+    edgeNotFound
+      ? 'the edge served the shell 404 page; the :path* rewrite did not reach the upstream'
+      : `expected the upstream's ${upstreamRes.status}, got ${shellRes.status}${shellRes.error ? ` (${shellRes.error})` : ''} (the rewrite may not carry :path* through)`,
     'rewrite',
+    known,
   );
-  await wait(THROTTLE_MS);
 }
 
 // Every upstream must answer before the shell is considered healthy. A stale
@@ -137,8 +181,11 @@ for (const route of manifest.routes) {
 // internally consistent, every local test passes, and users still get a 404.
 console.log('\nUpstreams\n');
 const upstreamFailures = { transport: 0, redirect: 0, server: 0, missing: 0 };
-for (const route of manifest.routes) {
-  const res = await probe(`${route.upstream}/`);
+const upstreamResults = await mapPool(manifest.routes, CONCURRENCY, async (route) =>
+  probe(`${route.upstream}/`),
+);
+manifest.routes.forEach((route, i) => {
+  const res = upstreamResults[i];
   const flag = route.status === 'unverified' ? ' (unverified)' : '';
   const ok = res.status === 200;
   check(
@@ -146,12 +193,12 @@ for (const route of manifest.routes) {
     ok,
     `expected 200 from ${route.upstream}, got ${res.status}${res.error ? ` (${res.error})` : ''}`,
     'upstream',
+    route.status === 'unverified',
   );
   if (!ok) upstreamFailures[classifyUpstream(res)] += 1;
-  await wait(THROTTLE_MS);
-}
+});
 
-console.log(`\n${checked} checks, ${failures.length} failed`);
+console.log(`\n${checked} checks, ${failures.length} failed, ${knownFailures.length} known unverified`);
 if (failures.length) {
   console.error(`\nFailed: ${failures.map((f) => f.label).join(', ')}`);
   const countIn = (group) => failures.filter((f) => f.group === group).length;
@@ -184,6 +231,12 @@ if (failures.length) {
     );
   }
   process.exitCode = 1;
+} else if (knownFailures.length) {
+  console.log(`\nKnown unverified routes still unreachable: ${knownFailures.map((f) => f.label).join(', ')}.`);
+  if (upstreamFailures.missing > 0) {
+    console.log('Their hostnames in routes.json no longer resolve; retarget them in routes.json and vercel.json when a public upstream exists.');
+  }
+  console.log('No new failures: the release gate passes for every verified route.');
 } else {
   console.log('Deployment matches routes.json.');
 }

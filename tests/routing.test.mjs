@@ -467,3 +467,36 @@ test('.vercelignore allowlists only the files the shell serves', async () => {
     'only the two shell pages and vercel.json may be uploaded',
   );
 });
+
+test('the register is grouped into labelled sections without losing a card', () => {
+  const sections = [...indexHtml.matchAll(/<section aria-labelledby="([^"]+)">/gu)].map(([, id]) => id);
+  assert.equal(sections.length, 3, 'the landing page should group apps into three named sections');
+  assert.equal(new Set(sections).size, sections.length, 'a section label is used twice');
+  for (const id of sections) {
+    assert.match(indexHtml, new RegExp(`<h2 id="${id}">[A-Za-z ]+</h2>`, 'u'), `section ${id} has no heading`);
+  }
+  const cards = [...indexHtml.matchAll(/<(?:a|div) class="app"[^>]*>/gu)];
+  assert.equal(cards.length, manifest.routes.length, 'grouping dropped or duplicated an app card');
+  for (const card of cards) {
+    const group = indexHtml.slice(indexHtml.lastIndexOf('<section', indexHtml.indexOf(card[0])), indexHtml.indexOf(card[0]));
+    assert.match(group, /aria-labelledby=/u, 'an app card sits outside a labelled section');
+  }
+});
+
+test('the availability summary matches the manifest', () => {
+  const verified = manifest.routes.filter((r) => r.status !== 'unverified').length;
+  const expected = `${verified} of ${manifest.routes.length} apps`;
+  assert.ok(
+    indexHtml.includes(`<dd>${expected}</dd>`),
+    `the page should show "${expected}" as available`,
+  );
+});
+
+test('in-page navigation reaches every group and the top', () => {
+  const ids = [...indexHtml.matchAll(/<section aria-labelledby="([^"]+)">/gu)].map(([, id]) => id);
+  for (const id of ids) {
+    assert.ok(indexHtml.includes(`href="#${id}"`), `no jump link targets ${id}`);
+  }
+  assert.match(indexHtml, /<main id="top">/u, 'the page needs a top anchor');
+  assert.match(indexHtml, /href="#top"/u, 'the page needs a back-to-top link');
+});

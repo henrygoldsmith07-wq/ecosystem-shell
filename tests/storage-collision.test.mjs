@@ -164,3 +164,21 @@ test('index.html declares an inline favicon so no icon request is needed', async
   );
 });
 
+// The landing page now carries the same transparency labels a privacy
+// dashboard would: the one key Pulse reads, shown beside each app. Derive the
+// expectation from KEYS so a renamed key cannot leave a stale label behind.
+test('the landing page names each published shared key', async () => {
+  const html = await readFile(join(root, 'index.html'), 'utf8');
+  const historyKeys = KEYS.filter(([, , kind]) => kind === 'history').map(([, key]) => key);
+  for (const key of historyKeys) {
+    assert.ok(html.includes(`key: ${key}`), `index.html does not name ${key}`);
+  }
+  assert.equal(
+    (html.match(/key: /gu) ?? []).length,
+    historyKeys.length,
+    'the landing page has a stale or duplicate key label',
+  );
+  assert.match(html, /publishes no key/u, 'Pulse should say it publishes no key');
+  assert.match(html, /no local key/u, 'Revise should say it has no local key');
+});
+

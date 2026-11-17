@@ -22,3 +22,12 @@ export function classifyUpstream(result) {
   if (result.status === 200) return 'ok';
   return 'missing';
 }
+
+// An unmatched path on the shell serves the exact 404.html body. If a nested
+// route returns that body, the edge 404ed and the :path* rewrite never reached
+// the upstream, even when both sides returned 404. Compare against the live
+// 404 page rather than a hardcoded string so a copy change cannot stale it.
+export function isShellNotFound(result, notFoundText) {
+  if (!notFoundText || typeof result.text !== 'string') return false;
+  return result.text.trim() === notFoundText.trim();
+}

@@ -8,138 +8,226 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://ecosystem-shell.vercel.app/" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2317457a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='white' font-family='sans-serif'%3ER%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c6b4b'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='white' font-family='sans-serif'%3ER%3C/text%3E%3C/svg%3E" />
     <title>Ruflo</title>
     <meta
       name="description"
       content="One origin for the Ruflo apps, so Pulse can read the data they produce."
     />
     <style>
+      /* Hallmark · v2.0.0 · redesign: full · theme: Dose (dealt 2/3) · genre: modern-minimal · shape: Index register · hero: Settled · job: open an app · posture: committed */
+      /* Hallmark · pre-emit critique: P4 H5 E5 S4 R5 V4 · weakest: S, route paths and the real origin carry the identity; the dealt pill material is impossible without images */
+      /* Hallmark · waive 1 · three families declared, display in the system grotesk · CSP 'none' and the HTML-only upload allowlist leave no font file or remote stylesheet to load */
       :root {
         color-scheme: light dark;
-        --bg: #ffffff;
-        --fg: #16181d;
-        --muted: #545a63;
-        --line: #858c96;
-        --card: #f7f8fa;
-        --accent: #17457a;
+        --bg: #f4f2ea;
+        --card: #fbfaf5;
+        --line: #848f86;
+        --fg: #1b2a22;
+        --muted: #4f5d54;
+        --accent: #1c6b4b;
+        --soft: #e3efe7;
+        --font-display: system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-outlier: ui-monospace, SFMono-Regular, Consolas, monospace;
+        --space-2xs: 4px;
+        --space-xs: 8px;
+        --space-sm: 12px;
+        --space-md: 16px;
+        --space-lg: 24px;
+        --space-xl: 40px;
+        --space-2xl: 64px;
+        --space-3xl: 96px;
+        --radius: 10px;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #14161a;
-          --fg: #eceef2;
-          --muted: #a6adb8;
-          --line: #6b7480;
-          --card: #1c1f25;
-          --accent: #8dbdf0;
+          --bg: #101613;
+          --card: #1b2420;
+          --line: #81968a;
+          --fg: #eaf1eb;
+          --muted: #aabcb0;
+          --accent: #6fd3a0;
+          --soft: #23362d;
         }
       }
       * { box-sizing: border-box; }
+      html { overflow-x: clip; }
       body {
         margin: 0;
+        overflow-x: clip;
         background: var(--bg);
         color: var(--fg);
-        font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        font: 1rem/1.55 var(--font-body);
       }
-      main { max-width: 48rem; margin: 0 auto; padding: 3rem 1rem 5rem; }
-      h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.01em; }
-      .tagline { color: var(--muted); margin: 0.4rem 0 2rem; }
-      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+      ::selection { background: var(--soft); color: var(--fg); }
+      main { max-width: 48rem; margin: 0 auto; padding: var(--space-2xl) var(--space-md) var(--space-3xl); }
+      h1 {
+        margin: 0;
+        max-width: 20ch;
+        font-family: var(--font-display);
+        font-size: clamp(3.5rem, 9vw, 5.25rem);
+        font-weight: 700;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      section { margin-top: var(--space-2xl); }
+      section:first-of-type { margin-top: var(--space-xl); }
+      h2 {
+        margin: 0 0 var(--space-md);
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 4vw, 2.5rem);
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .lede { max-width: 46ch; margin: var(--space-md) 0 0; color: var(--muted); }
+      .jump { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-lg); }
+      .jump a, .back a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
+      .jump a:focus-visible, .back a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .back { margin: var(--space-lg) 0 0; }
+      .origin { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2xs) var(--space-lg); align-items: baseline; margin: var(--space-2xl) 0 0; font-size: 0.9rem; }
+      .origin dt { color: var(--muted); }
+      .origin dd { margin: 0; font-family: var(--font-outlier); color: var(--fg); }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
       .app {
-        display: block;
-        padding: 0.9rem 1rem;
+        display: grid;
+        grid-template-columns: 7.5rem minmax(0, 1fr);
+        gap: var(--space-2xs) var(--space-lg);
+        padding: var(--space-md) var(--space-lg);
         border: 1px solid var(--line);
-        border-radius: 8px;
+        border-radius: var(--radius);
         background: var(--card);
         color: inherit;
         text-decoration: none;
       }
-      .app[data-unavailable] { cursor: default; }
+      .route { grid-column: 1; grid-row: 1 / -1; font-family: var(--font-outlier); font-size: 0.875rem; color: var(--muted); min-width: 0; }
+      .app strong { grid-column: 2; font-size: 1.25rem; line-height: 1.2; min-width: 0; }
+      .app .desc { grid-column: 2; color: var(--muted); font-size: 0.95rem; min-width: 0; }
+      .app[data-unavailable] { background: var(--bg); border-style: dashed; cursor: default; }
+      .app .state { grid-column: 2; margin-top: var(--space-2xs); color: var(--muted); font-size: 0.875rem; }
+      .app .share { grid-column: 2; font-family: var(--font-outlier); font-size: 0.8rem; color: var(--muted); min-width: 0; }
       a.app:hover { border-color: var(--accent); }
-      a.app:focus-visible {
-        outline: 3px solid var(--accent);
-        outline-offset: 2px;
-        border-color: var(--accent);
-      }
-      .app strong { display: block; }
-      .app span { color: var(--muted); font-size: 0.925rem; }
-      .app .unavailable {
-        display: inline-block;
-        margin-top: 0.4rem;
-        padding: 0.1rem 0.45rem;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        color: var(--muted);
-        font-size: 0.8rem;
-      }
+      a.app:active { background: var(--soft); }
+      a.app:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       .note {
-        margin-top: 2.5rem;
-        padding-top: 1.25rem;
+        max-width: 60ch;
+        margin: var(--space-lg) 0 0;
+        padding-top: var(--space-lg);
         border-top: 1px solid var(--line);
         color: var(--muted);
-        font-size: 0.925rem;
+        font-size: 0.95rem;
+      }
+      @media (max-width: 40rem) {
+        .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
+        .route, .app strong, .app .desc, .app .state, .app .share { grid-column: 1; grid-row: auto; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
       }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Ruflo</h1>
-      <p class="tagline">
-        The apps below share one browser origin, which is what lets Pulse read
-        what they record without any of it leaving your browser.
-      </p>
+    <main id="top">
+      <header>
+        <h1>Ruflo</h1>
+        <p class="lede">Seven apps, one browser origin. Pulse reads only what you switch on.</p>
+        <nav class="jump" aria-label="App groups">
+          <a href="#group-understand">Understand</a>
+          <a href="#group-practise">Practise</a>
+          <a href="#group-daily">Daily life</a>
+        </nav>
+      </header>
 
-      <ul role="list">
-        <li>
-          <a class="app" href="/pulse/">
-            <strong>Pulse</strong>
-            <span>Evidence about you, with its working shown</span>
-          </a>
-        </li>
-        <li>
-          <a class="app" href="/arise/">
-            <strong>Arise</strong>
-            <span>Training sessions, programs and daily readiness</span>
-          </a>
-        </li>
-        <li>
-          <div class="app" data-route="/reflect/" data-unavailable="true">
-            <strong>Reflect</strong>
-            <span>Structured reflection with a longitudinal review</span>
-            <span class="unavailable">Unavailable right now — upstream is not reachable</span>
-          </div>
-        </li>
-        <li>
-          <a class="app" href="/revise/">
-            <strong>Revise</strong>
-            <span>Spaced repetition on an FSRS schedule</span>
-          </a>
-        </li>
-        <li>
-          <a class="app" href="/french/">
-            <strong>French Practice</strong>
-            <span>Conversation, pronunciation and review</span>
-          </a>
-        </li>
-        <li>
-          <a class="app" href="/forq/">
-            <strong>Forq</strong>
-            <span>Meal planning, shopping and plan adherence</span>
-          </a>
-        </li>
-        <li>
-          <div class="app" data-route="/rapport/" data-unavailable="true">
-            <strong>Rapport</strong>
-            <span>Conversation drills and challenges</span>
-            <span class="unavailable">Unavailable right now — upstream is not reachable</span>
-          </div>
-        </li>
-      </ul>
+      <section aria-labelledby="group-understand">
+        <h2 id="group-understand">Understand</h2>
+        <ul role="list">
+          <li>
+            <a class="app" href="/pulse/">
+              <span class="route">/pulse/</span>
+              <strong>Pulse</strong>
+              <span class="desc">Evidence about you, with its working shown</span>
+              <span class="share">reads the apps below; publishes no key</span>
+            </a>
+          </li>
+          <li>
+            <div class="app" data-route="/reflect/" data-unavailable="true">
+              <span class="route">/reflect/</span>
+              <strong>Reflect</strong>
+              <span class="desc">Structured reflection with a longitudinal review</span>
+              <span class="state">Unavailable right now. Upstream is not reachable.</span>
+              <span class="share">key: reflectEntries</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="group-practise">
+        <h2 id="group-practise">Practise</h2>
+        <ul role="list">
+          <li>
+            <a class="app" href="/arise/">
+              <span class="route">/arise/</span>
+              <strong>Arise</strong>
+              <span class="desc">Training sessions, programs and daily readiness</span>
+              <span class="share">key: arise.store.v1</span>
+            </a>
+          </li>
+          <li>
+            <a class="app" href="/revise/">
+              <span class="route">/revise/</span>
+              <strong>Revise</strong>
+              <span class="desc">Spaced repetition on an FSRS schedule</span>
+              <span class="share">no local key</span>
+            </a>
+          </li>
+          <li>
+            <a class="app" href="/french/">
+              <span class="route">/french/</span>
+              <strong>French Practice</strong>
+              <span class="desc">Conversation, pronunciation and review</span>
+              <span class="share">key: fp.pulse-history.v2</span>
+            </a>
+          </li>
+          <li>
+            <div class="app" data-route="/rapport/" data-unavailable="true">
+              <span class="route">/rapport/</span>
+              <strong>Rapport</strong>
+              <span class="desc">Conversation drills and challenges</span>
+              <span class="state">Unavailable right now. Upstream is not reachable.</span>
+              <span class="share">key: rapport.pulse-history.v2</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="group-daily">
+        <h2 id="group-daily">Daily life</h2>
+        <ul role="list">
+          <li>
+            <a class="app" href="/forq/">
+              <span class="route">/forq/</span>
+              <strong>Forq</strong>
+              <span class="desc">Meal planning, shopping and plan adherence</span>
+              <span class="share">key: forq-state-v2</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <dl class="origin">
+        <dt>Shared origin</dt>
+        <dd>ecosystem-shell.vercel.app</dd>
+        <dt>Available</dt>
+        <dd>5 of 7 apps</dd>
+      </dl>
 
       <p class="note">
-        Pulse reads a source only once you switch it on in the app that owns the
-        data, and it reads the one storage key that app writes — nothing else.
+        Pulse reads a source only once you switch it on in the app that owns the data. It reads that app’s one storage key, nothing else.
       </p>
+      <p class="back"><a href="#top">Back to top</a></p>
     </main>
   </body>
 </html>
