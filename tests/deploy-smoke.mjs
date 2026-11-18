@@ -12,7 +12,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyUpstream, deepPathOk, isRedirectTo, isShellNotFound } from './smoke-logic.mjs';
+import { classifyUpstream, deepPathOk, isRedirectTo, isRetryableStatus, isShellNotFound } from './smoke-logic.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_ORIGIN = 'https://ecosystem-shell.vercel.app';
@@ -83,14 +83,17 @@ async function fetchStatus(url, withBody = false) {
   }
 }
 
-const statusOf = (path, withBody = false) => fetchStatus(`${origin}${path}`, withBody);
+const statusOf = (path, withBody = false) => probe(`${origin}${path}`, withBody);
 
-// Probe a URL for reachability, retrying once on a transport error.
+// Probe a URL for reachability, retrying once on a transient failure (transport
+// error, rate limit or server error). A 404 is never retried: a dead hostname
+// must still fail the gate promptly. Every check goes through probe so a single
+// cold start or rate-limit burst cannot produce a false red gate.
 async function probe(url, withBody = false) {
   let last;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     last = await fetchStatus(url, withBody);
-    if (last.status !== 0) return last;
+    if (!isRetryableStatus(last.status)) return last;
     if (attempt === 0) await wait(1200);
   }
   return last;
@@ -180,7 +183,7 @@ for (const { path, shellRes, upstreamRes, known } of deepResults) {
 // hostname here is the failure that matters most: the shell config stays
 // internally consistent, every local test passes, and users still get a 404.
 console.log('\nUpstreams\n');
-const upstreamFailures = { transport: 0, redirect: 0, server: 0, missing: 0 };
+const upstreamFailures = { transport: 0, redirect: 0, server: 0, throttled: 0, missing: 0 };
 const upstreamResults = await mapPool(manifest.routes, CONCURRENCY, async (route) =>
   probe(`${route.upstream}/`),
 );
@@ -223,6 +226,9 @@ if (failures.length) {
   }
   if (upstreamFailures.server > 0) {
     console.error('An upstream returned a server error; check that its own deployment is healthy.');
+  }
+  if (upstreamFailures.throttled > 0) {
+    console.error('An upstream is rate-limiting these probes even after a retry; rerun the gate before editing routes.');
   }
   if (upstreamFailures.missing > 0) {
     console.error(

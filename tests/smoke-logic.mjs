@@ -17,10 +17,18 @@ export function deepPathOk(shellResult, upstreamResult) {
 
 export function classifyUpstream(result) {
   if (result.status === 0) return 'transport';
+  if (result.status === 429) return 'throttled';
   if (result.status >= 300 && result.status < 400) return 'redirect';
   if (result.status >= 500) return 'server';
   if (result.status === 200) return 'ok';
   return 'missing';
+}
+
+// A single 429 or 5xx is often a cold start or a rate-limit burst from the
+// pooled requests, not a broken route. Retry those once before reporting them.
+// A 404 is never retried: a dead hostname must still fail the gate promptly.
+export function isRetryableStatus(status) {
+  return status === 0 || status === 429 || status >= 500;
 }
 
 // An unmatched path on the shell serves the exact 404.html body. If a nested

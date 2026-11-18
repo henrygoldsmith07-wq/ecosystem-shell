@@ -104,7 +104,9 @@ Pass an origin to check a preview rather than production:
 node tests/deploy-smoke.mjs https://ecosystem-shell-abc123.vercel.app
 ```
 
-It exits non-zero only on a new failure, so it works as a release gate. It also
+It exits non-zero only on a new failure, so it works as a release gate. A
+transient rate-limit or server error is retried once before it fails; a 404 is
+never retried, so a dead hostname still fails promptly. It also
 probes each upstream, and marks any route carrying `"status": "unverified"` in
 `routes.json` so an unknown hostname is visible rather than silent: those checks
 print `KNOWN`, appear in the closing summary, and never turn the gate red on
