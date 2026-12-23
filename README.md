@@ -106,7 +106,10 @@ node tests/deploy-smoke.mjs https://ecosystem-shell-abc123.vercel.app
 
 It exits non-zero only on a new failure, so it works as a release gate. A
 transient rate-limit or server error is retried once before it fails; a 404 is
-never retried, so a dead hostname still fails promptly. It also
+never retried, so a dead hostname still fails promptly. An upstream that answers
+401, 403 or 451 is reported as blocked rather than missing: the host is
+reachable but refuses signed-out requests (for example Vercel Deployment
+Protection), so confirm its identity instead of retargeting the route. It also
 probes each upstream, and marks any route carrying `"status": "unverified"` in
 `routes.json` so an unknown hostname is visible rather than silent: those checks
 print `KNOWN`, appear in the closing summary, and never turn the gate red on

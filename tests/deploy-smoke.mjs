@@ -183,7 +183,7 @@ for (const { path, shellRes, upstreamRes, known } of deepResults) {
 // hostname here is the failure that matters most: the shell config stays
 // internally consistent, every local test passes, and users still get a 404.
 console.log('\nUpstreams\n');
-const upstreamFailures = { transport: 0, redirect: 0, server: 0, throttled: 0, missing: 0 };
+const upstreamFailures = { transport: 0, redirect: 0, server: 0, throttled: 0, blocked: 0, missing: 0 };
 const upstreamResults = await mapPool(manifest.routes, CONCURRENCY, async (route) =>
   probe(`${route.upstream}/`),
 );
@@ -230,9 +230,15 @@ if (failures.length) {
   if (upstreamFailures.throttled > 0) {
     console.error('An upstream is rate-limiting these probes even after a retry; rerun the gate before editing routes.');
   }
+  if (upstreamFailures.blocked > 0) {
+    console.error(
+      'An upstream refused signed-out requests (401/403/451). The host is reachable but not public: ' +
+        'check Deployment Protection or access rules and confirm it still serves this app before retargeting.',
+    );
+  }
   if (upstreamFailures.missing > 0) {
     console.error(
-      'An upstream 404 means the hostname in routes.json no longer exists. Vercel project ' +
+      'An upstream 404/410 means the hostname in routes.json no longer exists. Vercel project ' +
         'URLs change when a project is renamed or redeployed; update routes.json and vercel.json.',
     );
   }
@@ -241,6 +247,9 @@ if (failures.length) {
   console.log(`\nKnown unverified routes still unreachable: ${knownFailures.map((f) => f.label).join(', ')}.`);
   if (upstreamFailures.missing > 0) {
     console.log('Their hostnames in routes.json no longer resolve; retarget them in routes.json and vercel.json when a public upstream exists.');
+  }
+  if (upstreamFailures.blocked > 0) {
+    console.log('Some unverified upstreams are reachable but refuse signed-out requests; confirm their identity before retargeting.');
   }
   console.log('No new failures: the release gate passes for every verified route.');
 } else {
