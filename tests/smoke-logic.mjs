@@ -21,6 +21,10 @@ export function classifyUpstream(result) {
   if (result.status >= 300 && result.status < 400) return 'redirect';
   if (result.status >= 500) return 'server';
   if (result.status === 200) return 'ok';
+  // The host answered but refuses signed-out requests: Vercel Deployment
+  // Protection returns 401/403, and 451 is a legal block. That is not a
+  // missing hostname, so it must not send the operator to retarget the route.
+  if (result.status === 401 || result.status === 403 || result.status === 451) return 'blocked';
   return 'missing';
 }
 

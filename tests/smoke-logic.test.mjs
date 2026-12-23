@@ -30,6 +30,10 @@ test('upstream failures are classified so guidance matches the cause', () => {
   assert.equal(classifyUpstream({ status: 503 }), 'server');
   assert.equal(classifyUpstream({ status: 429 }), 'throttled');
   assert.equal(classifyUpstream({ status: 404 }), 'missing');
+  assert.equal(classifyUpstream({ status: 410 }), 'missing');
+  assert.equal(classifyUpstream({ status: 401 }), 'blocked');
+  assert.equal(classifyUpstream({ status: 403 }), 'blocked');
+  assert.equal(classifyUpstream({ status: 451 }), 'blocked');
 });
 
 test('only transient HTTP failures are retried', () => {
@@ -40,6 +44,9 @@ test('only transient HTTP failures are retried', () => {
   assert.equal(isRetryableStatus(200), false);
   assert.equal(isRetryableStatus(307), false);
   assert.equal(isRetryableStatus(404), false);
+  assert.equal(isRetryableStatus(401), false);
+  assert.equal(isRetryableStatus(403), false);
+  assert.equal(isRetryableStatus(451), false);
 });
 
 test('the shell 404 page is recognised despite whitespace differences', () => {
