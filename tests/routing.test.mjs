@@ -390,11 +390,29 @@ test('both pages scale with user font size and keep card borders visible', async
       const tokens = Object.fromEntries(
         [...block.matchAll(/--([a-z]+):\s*(#[0-9a-f]{6})/gu)].map((m) => [m[1], m[2]]),
       );
-      const contrast = ratio(tokens.line, tokens.card);
-      assert.ok(
-        contrast >= 3,
-        `${file} ${theme} card border is ${contrast.toFixed(2)}:1 against the card, below 3:1`,
-      );
+      // A card border is adjacent to the card fill, the page background and
+      // the pressed (soft) fill, so it must clear 3:1 against all three.
+      for (const surface of ['card', 'bg', 'soft']) {
+        const contrast = ratio(tokens.line, tokens[surface]);
+        assert.ok(
+          contrast >= 3,
+          `${file} ${theme} border is ${contrast.toFixed(3)}:1 against --${surface}, below 3:1`,
+        );
+      }
+      // Text tokens keep WCAG AA 4.5:1 on every surface they sit on.
+      for (const [text, surfaces] of [
+        ['fg', ['bg', 'card', 'soft']],
+        ['muted', ['bg', 'card']],
+        ['accent', ['bg']],
+      ]) {
+        for (const surface of surfaces) {
+          const contrast = ratio(tokens[text], tokens[surface]);
+          assert.ok(
+            contrast >= 4.5,
+            `${file} ${theme} --${text} text is ${contrast.toFixed(2)}:1 on --${surface}, below 4.5:1`,
+          );
+        }
+      }
     }
   }
 });
