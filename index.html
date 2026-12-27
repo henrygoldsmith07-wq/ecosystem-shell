@@ -112,14 +112,6 @@
       a.app:hover { border-color: var(--accent); }
       a.app:active { background: var(--soft); }
       a.app:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-      .note {
-        max-width: 60ch;
-        margin: var(--space-lg) 0 0;
-        padding-top: var(--space-lg);
-        border-top: 1px solid var(--line);
-        color: var(--muted);
-        font-size: 0.95rem;
-      }
       @media (max-width: 40rem) {
         .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
         .route, .app strong, .app .desc, .app .state, .app .share { grid-column: 1; grid-row: auto; }
@@ -156,8 +148,8 @@
             <div class="app" data-route="/reflect/" data-unavailable="true">
               <span class="route">/reflect/</span>
               <strong>Reflect</strong>
-              <span class="desc">Structured reflection with a longitudinal review</span>
-              <span class="state">Unavailable right now. Upstream is not reachable.</span>
+              <span class="desc">Reflection journal with progress over time</span>
+              <span class="state">Unavailable right now.</span>
               <span class="share">key: reflectEntries</span>
             </div>
           </li>
@@ -171,7 +163,7 @@
             <a class="app" href="/arise/">
               <span class="route">/arise/</span>
               <strong>Arise</strong>
-              <span class="desc">Training sessions, programs and daily readiness</span>
+              <span class="desc">Training sessions, plans and daily readiness</span>
               <span class="share">key: arise.store.v1</span>
             </a>
           </li>
@@ -179,7 +171,7 @@
             <a class="app" href="/revise/">
               <span class="route">/revise/</span>
               <strong>Revise</strong>
-              <span class="desc">Spaced repetition on an FSRS schedule</span>
+              <span class="desc">Spaced repetition for revision</span>
               <span class="share">no local key</span>
             </a>
           </li>
@@ -196,7 +188,7 @@
               <span class="route">/rapport/</span>
               <strong>Rapport</strong>
               <span class="desc">Conversation drills and challenges</span>
-              <span class="state">Unavailable right now. Upstream is not reachable.</span>
+              <span class="state">Unavailable right now.</span>
               <span class="share">key: rapport.pulse-history.v2</span>
             </div>
           </li>
@@ -210,7 +202,7 @@
             <a class="app" href="/forq/">
               <span class="route">/forq/</span>
               <strong>Forq</strong>
-              <span class="desc">Meal planning, shopping and plan adherence</span>
+              <span class="desc">Meal planning, shopping and staying on plan</span>
               <span class="share">key: forq-state-v2</span>
             </a>
           </li>
@@ -224,9 +216,6 @@
         <dd>5 of 7 apps</dd>
       </dl>
 
-      <p class="note">
-        Pulse reads a source only once you switch it on in the app that owns the data. It reads that app’s one storage key, nothing else.
-      </p>
       <p class="back"><a href="#top">Back to top</a></p>
     </main>
   </body>

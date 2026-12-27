@@ -390,6 +390,15 @@ test('404.html offers a way back to the app list', async () => {
   assert.match(notFound, /<a class="app" href="\/">/u, 'the 404 page must link back to the landing page');
 });
 
+test('the 404 card keeps its route label in the first column', async () => {
+  const notFound = await readFile(join(root, '404.html'), 'utf8');
+  assert.doesNotMatch(
+    notFound,
+    /a\.app\s+span\s*\{/u,
+    'a generic a.app span rule also matches .route and overrides its grid-column',
+  );
+});
+
 test('both pages scale with user font size and keep card borders visible', async () => {
   const lum = (hex) => {
     const channels = [1, 3, 5].map((i) => {
