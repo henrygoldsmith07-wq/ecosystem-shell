@@ -97,6 +97,29 @@ test('vercel.json sets baseline security headers on every path', () => {
   );
 });
 
+test('shell pages deny framing via HTTP headers without affecting rewritten apps', () => {
+  const bySource = new Map((vercel.headers ?? []).map((rule) => [rule.source, rule]));
+  for (const source of ['/', '/index.html', '/404.html']) {
+    const rule = bySource.get(source);
+    assert.ok(rule, `vercel.json has no header rule for ${source}`);
+    const headers = new Map(rule.headers.map((h) => [h.key.toLowerCase(), h.value]));
+    assert.equal(
+      headers.get('content-security-policy'),
+      "frame-ancestors 'none'",
+      `${source} must deny framing with CSP frame-ancestors; a meta tag cannot carry it`,
+    );
+    assert.equal(
+      headers.get('x-frame-options'),
+      'DENY',
+      `${source} must deny framing for browsers that predate frame-ancestors`,
+    );
+  }
+  const global = bySource.get('/(.*)');
+  const globalHeaders = new Map((global?.headers ?? []).map((h) => [h.key.toLowerCase(), h.value]));
+  assert.equal(globalHeaders.has('x-frame-options'), false, 'a global X-Frame-Options would affect rewritten apps');
+  assert.equal(globalHeaders.has('content-security-policy'), false, 'a global CSP would affect rewritten apps');
+});
+
 test('CI pins actions, avoids persisted credentials and tests Node 20 plus 24', async () => {
   const workflow = await readFile(join(root, '.github/workflows/test.yml'), 'utf8');
   assert.doesNotMatch(

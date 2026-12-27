@@ -76,6 +76,7 @@ async function fetchStatus(url, withBody = false) {
     return {
       status: res.status,
       location: res.headers.get('location'),
+      headers: res.headers,
       ...(withBody ? { text: await res.text() } : {}),
     };
   } catch (error) {
@@ -84,6 +85,12 @@ async function fetchStatus(url, withBody = false) {
 }
 
 const statusOf = (path, withBody = false) => probe(`${origin}${path}`, withBody);
+
+// The shell pages must refuse to be framed. A meta CSP cannot carry
+// frame-ancestors, so this has to arrive as an HTTP header from vercel.json.
+const hasFramingProtection = (res) =>
+  res.headers?.get('x-frame-options') === 'DENY' &&
+  (res.headers?.get('content-security-policy') ?? '').includes("frame-ancestors 'none'");
 
 // Probe a URL for reachability, retrying once on a transient failure (transport
 // error, rate limit or server error). A 404 is never retried: a dead hostname
@@ -112,6 +119,12 @@ check(
   'expected the Ruflo landing page, not an error page',
   'content',
 );
+check(
+  'landing page framing protection',
+  hasFramingProtection(rootRes),
+  "expected X-Frame-Options: DENY and CSP frame-ancestors 'none'",
+  'headers',
+);
 
 // Fetch the custom 404 page once. An unmatched path serves this exact body, so
 // it is the marker that tells an edge-level 404 from an upstream's own 404.
@@ -121,6 +134,12 @@ check(
   notFoundRes.status === 200 && (notFoundRes.text ?? '').length > 0,
   'expected the shell 404 page, needed to detect rewrite failures',
   'content',
+);
+check(
+  '/404.html framing protection',
+  hasFramingProtection(notFoundRes),
+  "expected X-Frame-Options: DENY and CSP frame-ancestors 'none'",
+  'headers',
 );
 
 // The bare path must redirect to exactly its trailing-slash form. A loose
@@ -217,6 +236,9 @@ if (failures.length) {
   }
   if (countIn('rewrite') > 0) {
     console.error('A nested path differs from its upstream; check the :path* rewrite in vercel.json.');
+  }
+  if (countIn('headers') > 0) {
+    console.error('A shell page is missing framing protection; check the headers rules in vercel.json and that the deployment is current.');
   }
   if (upstreamFailures.transport > 0) {
     console.error('An upstream could not be reached after retry; check the network or a cold start before editing routes.');
