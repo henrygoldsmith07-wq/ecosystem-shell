@@ -47,36 +47,61 @@ test('vercel.json declares no comment-like keys', () => {
   }
 });
 
-test('vercel.json parses as strict JSON with no duplicate keys', () => {
+// JSON.parse keeps the last value of a repeated key, so a duplicate is
+// invisible after parsing. Scan the raw text so a repeat at any depth is
+// caught: a second "source" inside one rewrite object would silently drop the
+// routing it describes.
+function duplicateKeys(text) {
+  const dupes = [];
+  const stack = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      const own = stack[stack.length - 1];
+      if (own?.type === 'object' && own.expectKey) {
+        const key = text.slice(i + 1, j);
+        if (own.keys.has(key)) dupes.push(key);
+        own.keys.add(key);
+        own.expectKey = false;
+      }
+      i = j + 1;
+      continue;
+    }
+    if (ch === '{') stack.push({ type: 'object', keys: new Set(), expectKey: true });
+    else if (ch === '[') stack.push({ type: 'array' });
+    else if (ch === '}' || ch === ']') stack.pop();
+    else if (ch === ',' && stack[stack.length - 1]?.type === 'object') stack[stack.length - 1].expectKey = true;
+    i += 1;
+  }
+  return dupes;
+}
+
+test('vercel.json has no duplicate keys at any nesting depth', () => {
   // A duplicated key silently keeps the last value, which once turned a
   // "rewrites" array into a second "redirects" and dropped every rewrite.
-  // JSON.parse cannot detect this, so count the keys textually. Derive the
-  // top-level indentation instead of assuming two spaces: a reformat must not
-  // silently turn this into a vacuous pass.
-  // The line-based heuristic cannot see a second top-level key on the same
-  // line. Nested objects may stay compact, but top-level keys must not.
-  const keyedLines = vercelText
-    .split(/\r?\n/u)
-    .filter((line) => /^[ \t]*"[^"]+"\s*:/u.test(line));
-  const topIndent = Math.min(...keyedLines.map((line) => /^([ \t]*)/u.exec(line)[1].length));
-  const compactTop = keyedLines.filter(
-    (line) =>
-      /^([ \t]*)/u.exec(line)[1].length === topIndent &&
-      (line.match(/"[^"]+"\s*:/gu) ?? []).length > 1,
-  );
+  const dupes = duplicateKeys(vercelText);
+  assert.deepEqual(dupes, [], `duplicate key(s) in vercel.json: ${[...new Set(dupes)].join(', ')}`);
   assert.deepEqual(
-    compactTop,
-    [],
-    'top-level keys in vercel.json must be one per line for duplicate detection',
+    duplicateKeys('{"a":{"b":1,"b":2},"c":[{"d":1,"d":2}]}'),
+    ['b', 'd'],
+    'the scan must see duplicate keys inside nested objects and arrays',
   );
-  const keyLines = [...vercelText.matchAll(/^([ \t]*)"([^"]+)"[ \t]*:/gmu)];
-  const minIndent = Math.min(...keyLines.map((m) => m[1].length));
-  const topLevelKeys = keyLines.filter((m) => m[1].length === minIndent).map((m) => m[2]);
-  assert.ok(topLevelKeys.length > 0, 'could not read any top-level keys from vercel.json');
-  const dupes = topLevelKeys.filter((k, i) => topLevelKeys.indexOf(k) !== i);
-  assert.deepEqual([...new Set(dupes)], [], `duplicate top-level key(s) in vercel.json: ${[...new Set(dupes)].join(', ')}`);
 });
 
+test('vercel.json uses each route source only once', () => {
+  for (const section of ['rewrites', 'redirects']) {
+    const sources = (vercel[section] ?? []).map((rule) => rule.source);
+    const dupes = sources.filter((s, i) => sources.indexOf(s) !== i);
+    assert.deepEqual(
+      [...new Set(dupes)],
+      [],
+      `duplicate source in vercel.${section}: ${[...new Set(dupes)].join(', ')}`,
+    );
+  }
+});
 test('vercel.json keeps its $schema so editors can validate it', () => {
   assert.equal(vercel.$schema, 'https://openapi.vercel.sh/vercel.json');
 });
