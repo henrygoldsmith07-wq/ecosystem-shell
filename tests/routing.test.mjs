@@ -575,3 +575,15 @@ test('in-page navigation reaches every group and the top', () => {
   assert.match(indexHtml, /<main id="top">/u, 'the page needs a top anchor');
   assert.match(indexHtml, /href="#top"/u, 'the page needs a back-to-top link');
 });
+
+test('the lede app count matches the manifest', () => {
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const lede = /<p class="lede">([^<]+)<\/p>/u.exec(indexHtml)?.[1] ?? '';
+  assert.ok(lede.startsWith('Seven apps,'), 'the lede must open with "<Number> apps,"');
+  const word = lede.split(' ')[0].toLowerCase();
+  assert.equal(
+    words.indexOf(word),
+    manifest.routes.length,
+    `the lede says "${word}" but routes.json has ${manifest.routes.length} routes`,
+  );
+});
