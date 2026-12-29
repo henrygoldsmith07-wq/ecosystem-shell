@@ -15,18 +15,25 @@
       content="One origin for the Ruflo apps, so Pulse can read the data they produce."
     />
     <style>
-      /* Hallmark · v2.0.0 · redesign: full · theme: Dose (dealt 2/3) · genre: modern-minimal · shape: Index register · hero: Settled · job: open an app · posture: committed */
-      /* Hallmark · pre-emit critique: P4 H5 E5 S4 R5 V4 · weakest: S, route paths and the real origin carry the identity; the dealt pill material is impossible without images */
-      /* Hallmark · waive 1 · three families declared, display in the system grotesk · CSP 'none' and the HTML-only upload allowlist leave no font file or remote stylesheet to load */
+      /* Hallmark · v3.0.0 · redesign: full · theme: Grove · genre: modern-minimal · shape: hero counter + index register · hero: Numerals · job: open an app · posture: committed */
+      /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, the CSP blocks every image file so the anchor is the numeral and dot strip, not a photograph */
+      /* Hallmark · waive 1 · display in the system grotesk at 800 weight; CSP 'none' and the HTML-only upload allowlist leave no font file or remote stylesheet to load */
       :root {
         color-scheme: light dark;
-        --bg: #f4f2ea;
-        --card: #fbfaf5;
-        --line: #7d887f;
-        --fg: #1b2a22;
-        --muted: #4f5d54;
-        --accent: #1c6b4b;
-        --soft: #e3efe7;
+        --bg: #edf0ec;
+        --card: #fbfcfb;
+        --line: #77847b;
+        --fg: #14231b;
+        --muted: #46584e;
+        --accent: #1b6b4b;
+        --soft: #dfeae3;
+        --ink: #0f2a20;
+        --ink-fg: #eef5f0;
+        --ink-muted: #a8c2b2;
+        --ink-accent: #7fe0ad;
+        --edge: rgba(255, 255, 255, 0.75);
+        --shadow-1: 0 1px 2px rgba(10, 30, 20, 0.06);
+        --shadow-2: 0 14px 28px -22px rgba(10, 30, 20, 0.5);
         --font-display: system-ui, -apple-system, "Segoe UI", sans-serif;
         --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
         --font-outlier: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -38,17 +45,25 @@
         --space-xl: 40px;
         --space-2xl: 64px;
         --space-3xl: 96px;
-        --radius: 10px;
+        --radius: 18px;
+        --radius-hero: 28px;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #101613;
-          --card: #1b2420;
-          --line: #81968a;
-          --fg: #eaf1eb;
-          --muted: #aabcb0;
+          --bg: #0d1411;
+          --card: #16211c;
+          --line: #7f9588;
+          --fg: #e9f0ea;
+          --muted: #a4b5a9;
           --accent: #6fd3a0;
-          --soft: #23362d;
+          --soft: #1d2f26;
+          --ink: #16261e;
+          --ink-fg: #eef5f0;
+          --ink-muted: #9db3a4;
+          --ink-accent: #7fe0ad;
+          --edge: rgba(255, 255, 255, 0.07);
+          --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+          --shadow-2: 0 16px 30px -22px rgba(0, 0, 0, 0.9);
         }
       }
       * { box-sizing: border-box; }
@@ -59,62 +74,121 @@
         background: var(--bg);
         color: var(--fg);
         font: 1rem/1.55 var(--font-body);
+        -webkit-font-smoothing: antialiased;
       }
       ::selection { background: var(--soft); color: var(--fg); }
-      main { max-width: 48rem; margin: 0 auto; padding: var(--space-2xl) var(--space-md) var(--space-3xl); }
+      main { max-width: 48rem; margin: 0 auto; padding: var(--space-md) var(--space-md) var(--space-3xl); }
+
+      .hero {
+        padding: var(--space-xl) var(--space-lg) var(--space-lg);
+        border-radius: var(--radius-hero);
+        background:
+          radial-gradient(120% 90% at 100% 0%, rgba(127, 224, 173, 0.2), rgba(127, 224, 173, 0) 62%),
+          var(--ink);
+        color: var(--ink-fg);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 28px 48px -30px rgba(8, 26, 18, 0.55);
+      }
       h1 {
         margin: 0;
-        max-width: 20ch;
         font-family: var(--font-display);
-        font-size: clamp(3.5rem, 9vw, 5.25rem);
-        font-weight: 700;
-        line-height: 1.02;
-        letter-spacing: -0.03em;
-        text-wrap: balance;
+        font-size: clamp(2.75rem, 12vw, 4rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.035em;
       }
+      .lede { max-width: 34ch; margin: var(--space-sm) 0 0; color: var(--ink-muted); }
+      .count {
+        display: flex;
+        align-items: baseline;
+        gap: 0.06em;
+        margin: var(--space-xl) 0 0;
+        font-family: var(--font-display);
+        font-weight: 800;
+        line-height: 0.8;
+        letter-spacing: -0.04em;
+      }
+      .count-n { font-size: clamp(4.5rem, 24vw, 6.5rem); }
+      .count-d { font-size: clamp(1.75rem, 8vw, 2.25rem); color: var(--ink-accent); }
+      .caption { margin: var(--space-xs) 0 0; color: var(--ink-muted); font-size: 0.9375rem; }
+      .dots { display: flex; gap: 8px; margin: var(--space-md) 0 0; padding: 0; list-style: none; }
+      .dots li { width: 10px; height: 10px; border: 1.5px solid var(--ink-accent); border-radius: 50%; }
+      .dots li.on { background: var(--ink-accent); box-shadow: 0 0 12px rgba(127, 224, 173, 0.55); }
+      .jump { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-lg); }
+      .jump a {
+        padding: var(--space-xs) var(--space-md);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--ink-fg);
+        font-size: 0.9375rem;
+        line-height: 1.2;
+        text-decoration: none;
+      }
+      .jump a:hover { border-color: var(--ink-accent); color: var(--ink-accent); }
+      .jump a:focus-visible { outline: 3px solid var(--ink-accent); outline-offset: 2px; }
+
       section { margin-top: var(--space-2xl); }
-      section:first-of-type { margin-top: var(--space-xl); }
       h2 {
         margin: 0 0 var(--space-md);
         font-family: var(--font-display);
-        font-size: clamp(2rem, 4vw, 2.5rem);
-        font-weight: 700;
+        font-size: clamp(1.75rem, 7vw, 2.25rem);
+        font-weight: 800;
         line-height: 1.05;
         letter-spacing: -0.02em;
         text-wrap: balance;
       }
-      .lede { max-width: 46ch; margin: var(--space-md) 0 0; color: var(--muted); }
-      .jump { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-lg); }
-      .jump a, .back a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
-      .jump a:focus-visible, .back a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-      .back { margin: var(--space-lg) 0 0; }
-      .origin { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2xs) var(--space-lg); align-items: baseline; margin: var(--space-2xl) 0 0; font-size: 0.9rem; }
-      .origin dt { color: var(--muted); }
-      .origin dd { margin: 0; font-family: var(--font-outlier); color: var(--fg); }
-      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
       .app {
-        display: grid;
-        grid-template-columns: 7.5rem minmax(0, 1fr);
-        gap: var(--space-2xs) var(--space-lg);
-        padding: var(--space-md) var(--space-lg);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 18px 3rem 18px 20px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         background: var(--card);
         color: inherit;
         text-decoration: none;
+        box-shadow: inset 0 1px 0 var(--edge), var(--shadow-1), var(--shadow-2);
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       }
-      .route { grid-column: 1; grid-row: 1 / -1; font-family: var(--font-outlier); font-size: 0.875rem; color: var(--muted); min-width: 0; }
-      .app strong { grid-column: 2; font-size: 1.25rem; line-height: 1.2; min-width: 0; }
-      .app .desc { grid-column: 2; color: var(--muted); font-size: 0.95rem; min-width: 0; }
-      .app[data-unavailable] { background: var(--bg); border-style: dashed; cursor: default; }
-      .app .state { grid-column: 2; margin-top: var(--space-2xs); color: var(--muted); font-size: 0.875rem; }
-      .app .share { grid-column: 2; font-family: var(--font-outlier); font-size: 0.8rem; color: var(--muted); min-width: 0; }
-      a.app:hover { border-color: var(--accent); }
-      a.app:active { background: var(--soft); }
+      .route { font-family: var(--font-outlier); font-size: 0.8125rem; color: var(--muted); }
+      .app strong { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+      .app .desc { color: var(--muted); font-size: 0.95rem; }
+      .app .share { margin-top: 6px; font-family: var(--font-outlier); font-size: 0.75rem; color: var(--muted); }
+      .app .state { margin-top: 6px; color: var(--muted); font-size: 0.875rem; }
+      .app .go {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        color: var(--accent);
+        font-size: 1.25rem;
+        line-height: 1;
+      }
+      .app[data-unavailable] { background: transparent; border-style: dashed; box-shadow: none; }
+      .app[data-unavailable] .go { display: none; }
+      a.app:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--edge), var(--shadow-1), 0 20px 32px -24px rgba(10, 30, 20, 0.55); }
+      a.app:active { background: var(--soft); transform: none; }
       a.app:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-      @media (max-width: 40rem) {
-        .app { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
-        .route, .app strong, .app .desc, .app .state, .app .share { grid-column: 1; grid-row: auto; }
+
+      .origin {
+        display: grid;
+        gap: 2px;
+        margin: var(--space-2xl) 0 0;
+        padding-top: var(--space-md);
+        border-top: 1px solid var(--line);
+        font-size: 0.875rem;
+      }
+      .origin div { display: flex; justify-content: space-between; gap: var(--space-md); padding: 6px 0; }
+      .origin dt { color: var(--muted); }
+      .origin dd { margin: 0; font-family: var(--font-outlier); color: var(--fg); }
+      .back { margin: var(--space-lg) 0 0; }
+      .back a, .jump a { text-underline-offset: 0.2em; }
+      .back a { color: var(--accent); text-decoration: underline; }
+      .back a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      @media (prefers-color-scheme: dark) {
+        h1, .count, h2 { font-weight: 700; }
+        .app strong { font-weight: 600; }
       }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -123,9 +197,20 @@
   </head>
   <body>
     <main id="top">
-      <header>
+      <header class="hero">
         <h1>Ruflo</h1>
         <p class="lede">Seven apps, one browser origin. Pulse reads only what you switch on.</p>
+        <p class="count"><span class="count-n">5</span><span class="count-d">/7</span></p>
+        <p class="caption">apps available</p>
+        <ol class="dots" aria-hidden="true">
+          <li class="on"></li>
+          <li></li>
+          <li class="on"></li>
+          <li class="on"></li>
+          <li class="on"></li>
+          <li></li>
+          <li class="on"></li>
+        </ol>
         <nav class="jump" aria-label="App groups">
           <a href="#group-understand">Understand</a>
           <a href="#group-practise">Practise</a>
@@ -139,6 +224,7 @@
           <li>
             <a class="app" href="/pulse/">
               <span class="route">/pulse/</span>
+              <span class="go" aria-hidden="true">→</span>
               <strong>Pulse</strong>
               <span class="desc">Evidence about you, with its working shown</span>
               <span class="share">reads the apps below; publishes no key</span>
@@ -162,6 +248,7 @@
           <li>
             <a class="app" href="/arise/">
               <span class="route">/arise/</span>
+              <span class="go" aria-hidden="true">→</span>
               <strong>Arise</strong>
               <span class="desc">Training sessions, plans and daily readiness</span>
               <span class="share">key: arise.store.v1</span>
@@ -170,6 +257,7 @@
           <li>
             <a class="app" href="/revise/">
               <span class="route">/revise/</span>
+              <span class="go" aria-hidden="true">→</span>
               <strong>Revise</strong>
               <span class="desc">Spaced repetition for revision</span>
               <span class="share">no local key</span>
@@ -178,6 +266,7 @@
           <li>
             <a class="app" href="/french/">
               <span class="route">/french/</span>
+              <span class="go" aria-hidden="true">→</span>
               <strong>French Practice</strong>
               <span class="desc">Conversation, pronunciation and review</span>
               <span class="share">key: fp.pulse-history.v2</span>
@@ -201,6 +290,7 @@
           <li>
             <a class="app" href="/forq/">
               <span class="route">/forq/</span>
+              <span class="go" aria-hidden="true">→</span>
               <strong>Forq</strong>
               <span class="desc">Meal planning, shopping and staying on plan</span>
               <span class="share">key: forq-state-v2</span>
@@ -210,10 +300,14 @@
       </section>
 
       <dl class="origin">
-        <dt>Shared origin</dt>
-        <dd>ecosystem-shell.vercel.app</dd>
-        <dt>Available</dt>
-        <dd>5 of 7 apps</dd>
+        <div>
+          <dt>Shared origin</dt>
+          <dd>ecosystem-shell.vercel.app</dd>
+        </div>
+        <div>
+          <dt>Available</dt>
+          <dd>5 of 7 apps</dd>
+        </div>
       </dl>
 
       <p class="back"><a href="#top">Back to top</a></p>

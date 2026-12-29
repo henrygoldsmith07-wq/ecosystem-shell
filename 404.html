@@ -11,18 +11,25 @@
     <title>Page not found at Ruflo</title>
     <meta name="description" content="The page you asked for is not served from this origin." />
     <style>
-      /* Hallmark · v2.0.0 · redesign: full · theme: Dose (dealt 2/3) · genre: modern-minimal · shape: Return panel · hero: Settled · job: return to the app list · posture: committed */
-      /* Hallmark · pre-emit critique: P4 H5 E5 S4 R5 V4 · weakest: S, the return panel borrows the register's route label so the two pages read as one system */
-      /* Hallmark · waive 1 · three families declared, display in the system grotesk · CSP 'none' and the HTML-only upload allowlist leave no font file or remote stylesheet to load */
+      /* Hallmark · v3.0.0 · redesign: full · theme: Grove · genre: modern-minimal · shape: numeral panel + return card · hero: Numerals · job: return to the app list · posture: committed */
+      /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, the CSP blocks every image file so the anchor is the 404 numeral */
+      /* Hallmark · waive 1 · display in the system grotesk at 800 weight; CSP 'none' and the HTML-only upload allowlist leave no font file or remote stylesheet to load */
       :root {
         color-scheme: light dark;
-        --bg: #f4f2ea;
-        --card: #fbfaf5;
-        --line: #7d887f;
-        --fg: #1b2a22;
-        --muted: #4f5d54;
-        --accent: #1c6b4b;
-        --soft: #e3efe7;
+        --bg: #edf0ec;
+        --card: #fbfcfb;
+        --line: #77847b;
+        --fg: #14231b;
+        --muted: #46584e;
+        --accent: #1b6b4b;
+        --soft: #dfeae3;
+        --ink: #0f2a20;
+        --ink-fg: #eef5f0;
+        --ink-muted: #a8c2b2;
+        --ink-accent: #7fe0ad;
+        --edge: rgba(255, 255, 255, 0.75);
+        --shadow-1: 0 1px 2px rgba(10, 30, 20, 0.06);
+        --shadow-2: 0 14px 28px -22px rgba(10, 30, 20, 0.5);
         --font-display: system-ui, -apple-system, "Segoe UI", sans-serif;
         --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
         --font-outlier: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -34,17 +41,25 @@
         --space-xl: 40px;
         --space-2xl: 64px;
         --space-3xl: 96px;
-        --radius: 10px;
+        --radius: 18px;
+        --radius-hero: 28px;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #101613;
-          --card: #1b2420;
-          --line: #81968a;
-          --fg: #eaf1eb;
-          --muted: #aabcb0;
+          --bg: #0d1411;
+          --card: #16211c;
+          --line: #7f9588;
+          --fg: #e9f0ea;
+          --muted: #a4b5a9;
           --accent: #6fd3a0;
-          --soft: #23362d;
+          --soft: #1d2f26;
+          --ink: #16261e;
+          --ink-fg: #eef5f0;
+          --ink-muted: #9db3a4;
+          --ink-accent: #7fe0ad;
+          --edge: rgba(255, 255, 255, 0.07);
+          --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+          --shadow-2: 0 16px 30px -22px rgba(0, 0, 0, 0.9);
         }
       }
       * { box-sizing: border-box; }
@@ -55,41 +70,63 @@
         background: var(--bg);
         color: var(--fg);
         font: 1rem/1.55 var(--font-body);
+        -webkit-font-smoothing: antialiased;
       }
       ::selection { background: var(--soft); color: var(--fg); }
-      main { max-width: 48rem; margin: 0 auto; padding: var(--space-2xl) var(--space-md) var(--space-3xl); }
-      h1 {
+      main { max-width: 48rem; margin: 0 auto; padding: var(--space-md) var(--space-md) var(--space-3xl); }
+      .hero {
+        padding: var(--space-xl) var(--space-lg) var(--space-lg);
+        border-radius: var(--radius-hero);
+        background:
+          radial-gradient(120% 90% at 100% 0%, rgba(127, 224, 173, 0.2), rgba(127, 224, 173, 0) 62%),
+          var(--ink);
+        color: var(--ink-fg);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 28px 48px -30px rgba(8, 26, 18, 0.55);
+      }
+      .count {
+        display: flex;
+        align-items: baseline;
         margin: 0;
-        max-width: 20ch;
         font-family: var(--font-display);
-        font-size: clamp(3.5rem, 9vw, 5.25rem);
-        font-weight: 700;
-        line-height: 1.02;
+        font-weight: 800;
+        line-height: 0.8;
+        letter-spacing: -0.04em;
+      }
+      .count-n { font-size: clamp(4.5rem, 24vw, 6.5rem); color: var(--ink-accent); }
+      h1 {
+        margin: var(--space-md) 0 0;
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 9vw, 2.75rem);
+        font-weight: 800;
+        line-height: 1.05;
         letter-spacing: -0.03em;
         text-wrap: balance;
       }
-      .lede { max-width: 46ch; margin: var(--space-md) 0 0; color: var(--muted); }
+      .lede { max-width: 34ch; margin: var(--space-sm) 0 0; color: var(--ink-muted); }
       a.app {
-        display: grid;
-        grid-template-columns: 7.5rem minmax(0, 1fr);
-        gap: var(--space-2xs) var(--space-lg);
-        align-items: baseline;
-        margin-top: var(--space-xl);
-        padding: var(--space-md) var(--space-lg);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: var(--space-lg);
+        padding: 18px 3rem 18px 20px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         background: var(--card);
         color: inherit;
         text-decoration: none;
+        box-shadow: inset 0 1px 0 var(--edge), var(--shadow-1), var(--shadow-2);
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       }
-      .route { grid-column: 1; grid-row: 1 / -1; font-family: var(--font-outlier); font-size: 0.875rem; color: var(--muted); min-width: 0; }
-      a.app strong { grid-column: 2; font-size: 1.25rem; line-height: 1.2; min-width: 0; }
-      a.app:hover { border-color: var(--accent); }
-      a.app:active { background: var(--soft); }
+      .route { font-family: var(--font-outlier); font-size: 0.8125rem; color: var(--muted); }
+      a.app strong { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+      a.app .go { position: absolute; top: 16px; right: 18px; color: var(--accent); font-size: 1.25rem; line-height: 1; }
+      a.app:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--edge), var(--shadow-1), 0 20px 32px -24px rgba(10, 30, 20, 0.55); }
+      a.app:active { background: var(--soft); transform: none; }
       a.app:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-      @media (max-width: 40rem) {
-        a.app { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
-        .route, a.app strong { grid-column: 1; grid-row: auto; }
+      @media (prefers-color-scheme: dark) {
+        .count, h1 { font-weight: 700; }
+        a.app strong { font-weight: 600; }
       }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -98,10 +135,14 @@
   </head>
   <body>
     <main>
-      <h1>Page not found</h1>
-      <p class="lede">That address is not one of the apps served from here.</p>
+      <header class="hero">
+        <p class="count"><span class="count-n">404</span></p>
+        <h1>Page not found</h1>
+        <p class="lede">That address is not one of the apps served from here.</p>
+      </header>
       <a class="app" href="/">
         <span class="route">/</span>
+        <span class="go" aria-hidden="true">→</span>
         <strong>Back to the app list</strong>
       </a>
     </main>
