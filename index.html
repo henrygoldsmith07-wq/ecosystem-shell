@@ -110,8 +110,8 @@
       .count-n { font-size: clamp(4.5rem, 24vw, 6.5rem); }
       .count-d { font-size: clamp(1.75rem, 8vw, 2.25rem); color: var(--ink-accent); }
       .caption { margin: var(--space-xs) 0 0; color: var(--ink-muted); font-size: 0.9375rem; }
-      .dots { display: flex; gap: 8px; margin: var(--space-md) 0 0; padding: 0; list-style: none; }
-      .dots li { width: 10px; height: 10px; border: 1.5px solid var(--ink-accent); border-radius: 50%; }
+      .dots { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--space-md) 0 0; padding: 0; list-style: none; }
+      .dots li { flex: none; width: 10px; height: 10px; border: 1.5px solid var(--ink-accent); border-radius: 50%; }
       .dots li.on { background: var(--ink-accent); box-shadow: 0 0 12px rgba(127, 224, 173, 0.55); }
       .jump { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-lg); }
       .jump a {
