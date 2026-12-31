@@ -50,3 +50,6 @@ in the 29 Dec design pass:
 - **Type.** The system grotesk at 800/700 for display and 600 for names in
   dark (thinner text on dark), with a strong weight contrast against the body.
   CSP blocks every font file, so no web font is loaded.
+
+- Reduced motion: `prefers-reduced-motion` shortens the 0.15 s card hover transition; there is no other animation.
+- Browser baseline: current evergreen browsers; `text-wrap: balance`, `overflow-x: clip` and `:focus-visible` degrade gracefully in older engines.

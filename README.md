@@ -92,6 +92,15 @@ The shell pages also send `Content-Security-Policy: frame-ancestors 'none'` and
 in a `<meta>` tag), and a global header would also apply to the rewritten apps,
 so the framing rules are scoped to the shell's own pages.
 
+### Browser baseline
+
+The shell targets current evergreen browsers. It loads no web fonts, no
+JavaScript and no external assets (the CSP blocks them), and the newer CSS it
+uses degrades gracefully in older engines: `text-wrap: balance` and
+`overflow-x: clip` are ignored without breaking layout, and `:focus-visible`
+falls back to the browser default focus ring. `prefers-reduced-motion`
+shortens the 0.15 s card hover transition; the pages have no other animation.
+
 ### Checking a live deployment
 
 `npm test` proves the routing table is internally consistent. It cannot prove
