@@ -50,3 +50,18 @@ in the 29 Dec design pass:
 - **Type.** The system grotesk at 800/700 for display and 600 for names in
   dark (thinner text on dark), with a strong weight contrast against the body.
   CSP blocks every font file, so no web font is loaded.
+
+## Miss-class checklist (software-factory rule, 31 Dec 2026)
+
+Every change proves these before a PR; `npm test` is the single scripted check.
+
+- CSS specificity capture — a generic selector overrides a classed rule. Guard: no generic `a.app span` rule; dots and route checks in `tests/routing.test.mjs`.
+- Duplicate JSON keys at any depth in `vercel.json` — `JSON.parse` keeps the last value. Guard: `duplicateKeys()` scanner and unique rewrite/redirect sources.
+- Counts and labels out of sync with `routes.json` — "Seven apps", the hero 5/7, the lit dots. Guard: lede count, hero count, per-dot `data-route` lit state in manifest order.
+- Contrast tokens below WCAG AA on every adjacent surface — Guard: 3:1 borders against card/bg/soft and 4.5:1 text tokens.
+- Dark mode parity — theme-color meta tags, dark palette tokens, thinner weights. Guard: theme-colour test.
+- Framing headers — CSP `frame-ancestors 'none'` and `X-Frame-Options: DENY` on `/`, `/index.html`, `/404.html` only. Guard: routing test and deploy smoke.
+- Unknown path serves 404 with the shell 404 body. Guard: deploy smoke (`npm run test:deploy`).
+- Layout under extremes — long names, big numbers, many items. Guard: break-test at 320/390 px (24 dots stay 10 px, `scrollWidth` equals `innerWidth`).
+- Focus-visible on every styled link family. Guard: routing test checks `a.app`, `.jump a`, `.back a`.
+- Browser baseline and older-browser workarounds — audit each round; documented in README and DESIGN_RULES.

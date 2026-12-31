@@ -602,3 +602,22 @@ test('the lede app count matches the manifest', () => {
     `the lede says "${word}" but routes.json has ${manifest.routes.length} routes`,
   );
 });
+
+test('every styled link family keeps an explicit focus-visible outline', async () => {
+  const notFound = await readFile(join(root, '404.html'), 'utf8');
+  const families = ['a.app', '.jump a', '.back a'];
+  for (const [file, html] of [['index.html', indexHtml], ['404.html', notFound]]) {
+    const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+    let checked = 0;
+    for (const family of families) {
+      const used = style.includes(family + ' {') || style.includes(family + ':') || style.includes(family + ',');
+      if (!used) continue;
+      checked += 1;
+      const i = style.indexOf(family + ':focus-visible');
+      assert.ok(i >= 0, file + ': ' + family + ' needs a focus-visible rule');
+      const block = style.slice(i, style.indexOf('}', i));
+      assert.ok(block.includes('outline'), file + ': ' + family + ':focus-visible needs an outline');
+    }
+    assert.ok(checked > 0, file + ' has no styled links to check');
+  }
+});
