@@ -142,6 +142,17 @@ check(
   'headers',
 );
 
+// An unknown path must answer 404 with the shell's own 404 page. Falling back
+// to the landing page (or a generic edge 404) would hide broken links.
+const unknownPath = '/no-such-route-404-check';
+const unknownRes = await statusOf(unknownPath, true);
+check(
+  unknownPath,
+  unknownRes.status === 404 && isShellNotFound(unknownRes, notFoundRes.text),
+  `expected 404 with the shell 404 page, got ${unknownRes.status}${unknownRes.error ? ` (${unknownRes.error})` : ''}`,
+  'notfound',
+);
+
 // The bare path must redirect to exactly its trailing-slash form. A loose
 // "contains" check would accept a redirect to some other path that happens to
 // include this one, so compare the whole location.
@@ -239,6 +250,9 @@ if (failures.length) {
   }
   if (countIn('headers') > 0) {
     console.error('A shell page is missing framing protection; check the headers rules in vercel.json and that the deployment is current.');
+  }
+  if (countIn('notfound') > 0) {
+    console.error('An unknown path did not answer 404 with the shell 404 page; check that the deployment serves 404.html as its not-found document.');
   }
   if (upstreamFailures.transport > 0) {
     console.error('An upstream could not be reached after retry; check the network or a cold start before editing routes.');
