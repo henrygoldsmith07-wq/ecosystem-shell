@@ -567,6 +567,21 @@ test('the availability summary matches the manifest', () => {
   );
 });
 
+test('the hero count and its dots match the manifest', () => {
+  const verified = manifest.routes.filter((r) => r.status !== 'unverified').length;
+  const count = /<span class="count-n">(\d+)<\/span><span class="count-d">\/(\d+)<\/span>/u.exec(indexHtml);
+  assert.ok(count, 'the hero needs the available/total numeral');
+  assert.equal(Number(count[1]), verified, 'the hero numerator must equal the available apps');
+  assert.equal(Number(count[2]), manifest.routes.length, 'the hero denominator must equal the route count');
+  const dots = [...indexHtml.matchAll(/<li(?: class="on")?><\/li>/gu)].map((m) => m[0]);
+  assert.equal(dots.length, manifest.routes.length, 'the dot strip needs one dot per route');
+  assert.equal(
+    dots.filter((dot) => dot.includes('on')).length,
+    verified,
+    'the lit dots must equal the available apps',
+  );
+});
+
 test('in-page navigation reaches every group and the top', () => {
   const ids = [...indexHtml.matchAll(/<section aria-labelledby="([^"]+)">/gu)].map(([, id]) => id);
   for (const id of ids) {
