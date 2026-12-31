@@ -573,20 +573,27 @@ test('the hero count and its dots match the manifest', () => {
   assert.ok(count, 'the hero needs the available/total numeral');
   assert.equal(Number(count[1]), verified, 'the hero numerator must equal the available apps');
   assert.equal(Number(count[2]), manifest.routes.length, 'the hero denominator must equal the route count');
-  const dots = [...indexHtml.matchAll(/<li( class="on")? data-route="([^"]+)"></li>/gu)];
+  const dotsStart = indexHtml.indexOf('<ol class="dots"');
+  const dotsEnd = indexHtml.indexOf('</ol>', dotsStart);
+  assert.ok(dotsStart > 0 && dotsEnd > dotsStart, 'the page needs a dots list');
+  const dots = [...indexHtml.slice(dotsStart, dotsEnd).matchAll(/<li([^>]*)>/gu)].map((m) => ({
+    lit: m[1].includes('class="on"'),
+    path: /data-route="([^"]+)"/u.exec(m[1])?.[1],
+  }));
   assert.deepEqual(
-    dots.map((m) => m[2]),
+    dots.map((d) => d.path),
     manifest.routes.map((r) => `${r.path}/`),
     'the dots must follow routes.json order and name each route',
   );
-  for (const [, lit, path] of dots) {
-    const route = manifest.routes.find((r) => `${r.path}/` === path);
+  for (const dot of dots) {
+    const route = manifest.routes.find((r) => `${r.path}/` === dot.path);
     assert.equal(
-      Boolean(lit),
+      Boolean(dot.lit),
       route.status !== 'unverified',
-      `the dot for ${path} does not match its availability`,
+      `the dot for ${dot.path} does not match its availability`,
     );
   }
+
 });
 
 test('in-page navigation reaches every group and the top', () => {
